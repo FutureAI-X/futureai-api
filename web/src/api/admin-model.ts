@@ -26,7 +26,7 @@ export interface AdminModel {
   description: string
   tags: string
   status: number
-  /** 模型类型：image / video / text / music / other */
+  /** 模型类型：image / video / tts / asr */
   type: string
   /** 图像模型的参数规格；未配置为 null */
   param_spec: Record<string, unknown> | null
@@ -265,6 +265,49 @@ export function saveVideoCreditRule(
 ) {
   return request<{ success: boolean; message: string }>(
     `${BASE}/models/${modelId}/video-credit-rule`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    },
+  )
+}
+
+/** 音频模型计费规则 */
+export interface AudioCreditRule {
+  id: number
+  model_id: number
+  description?: string
+  status: number
+  billing_mode: string
+  /** 每一千个计费字符消耗的积分 */
+  credits_per_1k_chars: number
+  /** 单次最低积分，0=不设最低 */
+  min_credits: number
+  /** 每次请求免费的前 N 个计费字符 */
+  free_chars: number
+  created_at?: string
+  updated_at?: string
+}
+
+export function getAudioCreditRule(modelId: number) {
+  return request<{ success: boolean; data: AudioCreditRule | null }>(
+    `${BASE}/models/${modelId}/audio-credit-rule`,
+  )
+}
+
+export function saveAudioCreditRule(
+  modelId: number,
+  data: {
+    description?: string
+    status?: number
+    billing_mode: string
+    credits_per_1k_chars: number
+    min_credits: number
+    free_chars: number
+  },
+) {
+  return request<{ success: boolean; message: string }>(
+    `${BASE}/models/${modelId}/audio-credit-rule`,
     {
       method: 'PUT',
       body: JSON.stringify(data),

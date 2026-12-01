@@ -366,9 +366,9 @@ func TestAutoSize(t *testing.T) {
 	}
 
 	values["size"] = "16:9"
-	err = spec.Validate(values)
-	if err == nil || err.Code != "PARAM_SIZE_RATIO_UNSUPPORTED" {
-		t.Fatalf("Validate 16:9 = %v, want PARAM_SIZE_RATIO_UNSUPPORTED", err)
+	paramErr := spec.Validate(values)
+	if paramErr == nil || paramErr.Code != "PARAM_SIZE_RATIO_UNSUPPORTED" {
+		t.Fatalf("Validate 16:9 = %v, want PARAM_SIZE_RATIO_UNSUPPORTED", paramErr)
 	}
 }
 
@@ -379,9 +379,9 @@ func TestAutoSizeRequiresConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseSpec: %v", err)
 	}
-	err = spec.Validate(Values{"size": "auto"})
-	if err == nil || err.Code != "PARAM_SIZE_RATIO_UNSUPPORTED" {
-		t.Fatalf("Validate unconfigured auto = %v, want PARAM_SIZE_RATIO_UNSUPPORTED", err)
+	paramErr := spec.Validate(Values{"size": "auto"})
+	if paramErr == nil || paramErr.Code != "PARAM_SIZE_RATIO_UNSUPPORTED" {
+		t.Fatalf("Validate unconfigured auto = %v, want PARAM_SIZE_RATIO_UNSUPPORTED", paramErr)
 	}
 }
 

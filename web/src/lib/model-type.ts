@@ -9,10 +9,8 @@
 export const MODEL_TYPE_OPTIONS = [
   { value: 'image', label: '图像生成' },
   { value: 'video', label: '视频生成' },
-  { value: 'audio', label: '语音生成' },
-  { value: 'text', label: '文本生成' },
-  { value: 'music', label: '音乐生成' },
-  { value: 'other', label: '其他' },
+  { value: 'tts', label: '语音合成（TTS）' },
+  { value: 'asr', label: '语音识别（ASR）' },
 ] as const
 
 export type ModelType = (typeof MODEL_TYPE_OPTIONS)[number]['value']

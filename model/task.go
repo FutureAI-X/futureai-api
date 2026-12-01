@@ -115,6 +115,10 @@ type Task struct {
 	// TokenBillingSnapshot 解析，混用会误触发 token 结算分支。
 	VideoBilling JSONText `json:"video_billing,omitempty" gorm:"type:jsonb"`
 
+	// AudioBilling 语音合成任务提交时的计费明细（字符数、单价、最低积分）。
+	// 与 VideoBilling 一样与 BillingSnapshot 分列，避免 token 结算分支误解析。
+	AudioBilling JSONText `json:"audio_billing,omitempty" gorm:"type:jsonb"`
+
 	// FileID 成图在 files 表中的文件 ID。
 	// 转存失败时为空（尽力而为），原始上游 URL 仍保存在 QueryResponse 的 data.url 中。
 	FileID string `json:"file_id,omitempty" gorm:"size:64;not null;default:''"`

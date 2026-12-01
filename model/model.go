@@ -15,20 +15,21 @@ type ModelType string
 const (
 	ModelTypeImage ModelType = "image" // 图像生成
 	ModelTypeVideo ModelType = "video" // 视频生成
-	ModelTypeAudio ModelType = "audio" // 语音/音频生成（TTS 等），预留
-	ModelTypeText  ModelType = "text"  // 文本生成
-	ModelTypeMusic ModelType = "music" // 音乐生成
-	ModelTypeOther ModelType = "other" // 其他
+	ModelTypeTTS   ModelType = "tts"   // 语音合成
+	ModelTypeASR   ModelType = "asr"   // 语音识别
+
+	// 以下类型不再是合法模型类型，仅保留常量供历史代码/测试引用。
+	ModelTypeText  ModelType = "text"  // Deprecated
+	ModelTypeMusic ModelType = "music" // Deprecated
+	ModelTypeOther ModelType = "other" // Deprecated
 )
 
 // AllModelTypes 全部合法类型，供管理端校验使用（顺序与前端选项一致）
 var AllModelTypes = []ModelType{
 	ModelTypeImage,
 	ModelTypeVideo,
-	ModelTypeAudio,
-	ModelTypeText,
-	ModelTypeMusic,
-	ModelTypeOther,
+	ModelTypeTTS,
+	ModelTypeASR,
 }
 
 // IsValidModelType 判断类型是否在枚举内
@@ -151,6 +152,13 @@ func GetPricingModels() ([]map[string]interface{}, error) {
 		videoRuleMap[videoRules[i].ModelID] = &videoRules[i]
 	}
 
+	// 语音合成模型的计费规则同样独立于 credit_rules。
+	audioRules, _ := GetEnabledAudioCreditRules()
+	audioRuleMap := make(map[int]*AudioCreditRule, len(audioRules))
+	for i := range audioRules {
+		audioRuleMap[audioRules[i].ModelID] = &audioRules[i]
+	}
+
 	// 构建返回数据
 	result := make([]map[string]interface{}, len(models))
 	for i, m := range models {
@@ -168,6 +176,9 @@ func GetPricingModels() ([]map[string]interface{}, error) {
 		}
 		if rule, ok := videoRuleMap[m.ID]; ok {
 			item["video_credit_rule"] = rule
+		}
+		if rule, ok := audioRuleMap[m.ID]; ok {
+			item["audio_credit_rule"] = rule
 		}
 		result[i] = item
 	}

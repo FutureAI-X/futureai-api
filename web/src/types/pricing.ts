@@ -64,6 +64,23 @@ export interface VideoCreditRule {
   updated_at?: string
 }
 
+/** 音频模型计费规则 */
+export interface AudioCreditRule {
+  id: number
+  model_id: number
+  description?: string
+  status: number
+  billing_mode: string
+  /** 每一千个计费字符消耗的积分 */
+  credits_per_1k_chars: number
+  /** 单次最低积分，0=不设最低 */
+  min_credits: number
+  /** 每次请求免费的前 N 个计费字符 */
+  free_chars: number
+  created_at?: string
+  updated_at?: string
+}
+
 export interface PricingModel {
   id: number
   name: string
@@ -71,11 +88,13 @@ export interface PricingModel {
   tags?: string
   owner: string
   status: number
-  /** 模型类型：image / video / text / music / other。老接口可能没有，故可选 */
+  /** 模型类型：image / video / tts / asr。老接口可能没有，故可选 */
   type?: string
   credit_rule?: CreditRule
   /** 视频模型的独立计费规则 */
   video_credit_rule?: VideoCreditRule
+  /** 音频模型的独立计费规则 */
+  audio_credit_rule?: AudioCreditRule
 }
 
 export interface PricingData {

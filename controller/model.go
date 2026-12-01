@@ -33,7 +33,7 @@ func ListModels(c *gin.Context) {
 			"owned_by": m.Owner,
 			"type":     m.Type,
 		}
-		if m.Type == model.ModelTypeImage || m.Type == model.ModelTypeVideo {
+		if m.Type == model.ModelTypeImage || m.Type == model.ModelTypeVideo || m.Type == model.ModelTypeTTS {
 			if strings.TrimSpace(string(m.ParamSpec)) == "" {
 				item["param_spec"] = nil
 			} else {

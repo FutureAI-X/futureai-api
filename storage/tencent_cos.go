@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -135,10 +136,18 @@ func (s *TencentCOS) ServiceAddress() string {
 // 不设置单对象 ACL：让对象继承桶策略，避免逐对象 ACL 命中条数限制，
 // 也避免把「私有桶」的假设写死在代码里。
 func (s *TencentCOS) Upload(ctx context.Context, key string, data []byte, contentType string) error {
-	_, err := s.client.Object.Put(ctx, key, bytes.NewReader(data), &cos.ObjectPutOptions{
+	return s.UploadReader(ctx, key, bytes.NewReader(data), int64(len(data)), contentType)
+}
+
+// UploadReader 从 reader 流式上传对象。
+//
+// COS SDK 的 Put 接受 io.Reader；ContentLength 必须给出，否则 SDK 会退化成
+// 分块传输或拒绝请求。调用方需保证 size 与实际可读字节数一致。
+func (s *TencentCOS) UploadReader(ctx context.Context, key string, r io.Reader, size int64, contentType string) error {
+	_, err := s.client.Object.Put(ctx, key, r, &cos.ObjectPutOptions{
 		ObjectPutHeaderOptions: &cos.ObjectPutHeaderOptions{
 			ContentType:   contentType,
-			ContentLength: int64(len(data)),
+			ContentLength: size,
 		},
 	})
 	if err != nil {

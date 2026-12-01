@@ -30,6 +30,7 @@ import { ConfirmDialog } from '../../components/admin/ConfirmDialog'
 import { CreditRuleManager } from '../../components/admin/CreditRuleManager'
 import { ModelEndpointManager } from '../../components/admin/ModelEndpointManager'
 import { VideoCreditRuleManager } from '../../components/admin/VideoCreditRuleManager'
+import { AudioCreditRuleManager } from '../../components/admin/AudioCreditRuleManager'
 
 const STATUS_CONFIG: Record<number, { label: string; className: string }> = {
   1: { label: '正常', className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
@@ -62,6 +63,22 @@ const DEFAULT_VIDEO_PARAM_SPEC = {
   ],
 }
 
+// 语音合成模型的起始模板。内置音色写在 options 里；自定义音色以后再加。
+const DEFAULT_TTS_PARAM_SPEC = {
+  version: 1,
+  params: [
+    { key: 'text', widget: 'textarea', required: true, max_length: 10000, count_mode: 'cjk_weighted' },
+    {
+      key: 'voice',
+      widget: 'voice',
+      required: false,
+      voice_types: ['builtin'],
+      options: ['stella', 'tide'],
+      default: { type: 'builtin', id: 'stella' },
+    },
+  ],
+}
+
 export function AdminModels() {
   const [models, setModels] = useState<AdminModel[]>([])
   const [loading, setLoading] = useState(true)
@@ -75,6 +92,8 @@ export function AdminModels() {
   const [creditRow, setCreditRow] = useState<AdminModel | null>(null)
   const [videoCreditOpen, setVideoCreditOpen] = useState(false)
   const [videoCreditRow, setVideoCreditRow] = useState<AdminModel | null>(null)
+  const [audioCreditOpen, setAudioCreditOpen] = useState(false)
+  const [audioCreditRow, setAudioCreditRow] = useState<AdminModel | null>(null)
   const [endpointOpen, setEndpointOpen] = useState(false)
   const [endpointRow, setEndpointRow] = useState<AdminModel | null>(null)
   const [actionLoading, setActionLoading] = useState(false)
@@ -230,7 +249,11 @@ export function AdminModels() {
 
   const openParam = (m: AdminModel) => {
     setParamRow(m)
-    const fallback = m.type === 'video' ? DEFAULT_VIDEO_PARAM_SPEC : DEFAULT_PARAM_SPEC
+    const fallback = m.type === 'video'
+      ? DEFAULT_VIDEO_PARAM_SPEC
+      : m.type === 'tts'
+        ? DEFAULT_TTS_PARAM_SPEC
+        : DEFAULT_PARAM_SPEC
     setParamText(JSON.stringify(m.param_spec ?? fallback, null, 2))
     setParamError('')
     setParamOpen(true)
@@ -466,23 +489,28 @@ export function AdminModels() {
                         <button onClick={() => openEdit(m)} className='hover:bg-muted inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors'>
                           <Pencil className='size-3.5' /> 编辑
                         </button>
-                        <button
-                          onClick={() => {
-                            if (m.type === 'video') {
-                              setVideoCreditRow(m)
-                              setVideoCreditOpen(true)
-                            } else {
-                              setCreditRow(m)
-                              setCreditOpen(true)
-                            }
-                          }}
-                          className='hover:bg-amber-500/10 text-amber-600 dark:text-amber-400 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors'>
-                          <Coins className='size-3.5' /> 积分
-                        </button>
+                        {m.type !== 'asr' && (
+                          <button
+                            onClick={() => {
+                              if (m.type === 'video') {
+                                setVideoCreditRow(m)
+                                setVideoCreditOpen(true)
+                              } else if (m.type === 'tts') {
+                                setAudioCreditRow(m)
+                                setAudioCreditOpen(true)
+                              } else {
+                                setCreditRow(m)
+                                setCreditOpen(true)
+                              }
+                            }}
+                            className='hover:bg-amber-500/10 text-amber-600 dark:text-amber-400 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors'>
+                            <Coins className='size-3.5' /> 积分
+                          </button>
+                        )}
                         <button onClick={() => { setEndpointRow(m); setEndpointOpen(true) }} className='hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors'>
                           <Link2 className='size-3.5' /> 端点
                         </button>
-                        {(m.type === 'image' || m.type === 'video') && (
+                        {(m.type === 'image' || m.type === 'video' || m.type === 'tts') && (
                           <button onClick={() => openParam(m)}
                             className={cn('inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors',
                               m.param_spec_valid === false
@@ -637,6 +665,15 @@ export function AdminModels() {
           onOpenChange={setVideoCreditOpen}
           modelId={videoCreditRow.id}
           modelName={videoCreditRow.name}
+        />
+      )}
+
+      {audioCreditRow && (
+        <AudioCreditRuleManager
+          open={audioCreditOpen}
+          onOpenChange={setAudioCreditOpen}
+          modelId={audioCreditRow.id}
+          modelName={audioCreditRow.name}
         />
       )}
 

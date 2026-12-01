@@ -429,6 +429,8 @@ func NewTaskQuerier(vendorName string, cfg Config) TaskQuerier {
 		return newMoss(cfg)
 	case "minimax":
 		return newMinimax(cfg)
+	case "deepseek":
+		return newDeepSeek(cfg)
 	default:
 		return nil
 	}

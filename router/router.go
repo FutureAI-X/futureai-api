@@ -74,6 +74,9 @@ func SetRouter(server *gin.Engine) {
 		// 视频生成
 		apiRouter.POST("/videos/generations", controller.VideoGenerate)
 
+		// 语音合成
+		apiRouter.POST("/audio/tts", controller.TTSGenerate)
+
 		// 图片上传
 		apiRouter.POST("/uploads/images", controller.UploadImage)
 
@@ -144,6 +147,9 @@ func SetRouter(server *gin.Engine) {
 
 		adminRouter.GET("/models/:id/video-credit-rule", controller.AdminGetVideoCreditRule)
 		adminRouter.PUT("/models/:id/video-credit-rule", controller.AdminSaveVideoCreditRule)
+
+		adminRouter.GET("/models/:id/audio-credit-rule", controller.AdminGetAudioCreditRule)
+		adminRouter.PUT("/models/:id/audio-credit-rule", controller.AdminSaveAudioCreditRule)
 
 		adminRouter.PUT("/credit-rules/:id/status", controller.AdminUpdateCreditRuleStatus)
 		adminRouter.DELETE("/credit-rules/:id", controller.AdminDeleteCreditRule)

@@ -3,8 +3,10 @@ package filestore
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -41,6 +43,25 @@ func (s *fakeStore) Upload(ctx context.Context, key string, data []byte, content
 	s.uploads = append(s.uploads, uploadedObject{
 		key:         key,
 		data:        append([]byte(nil), data...),
+		contentType: contentType,
+	})
+	return nil
+}
+
+func (s *fakeStore) UploadReader(ctx context.Context, key string, r io.Reader, size int64, contentType string) error {
+	if s.uploadErr != nil {
+		return s.uploadErr
+	}
+	data, err := io.ReadAll(io.LimitReader(r, size+1))
+	if err != nil {
+		return err
+	}
+	if int64(len(data)) != size {
+		return errors.New("read size mismatch")
+	}
+	s.uploads = append(s.uploads, uploadedObject{
+		key:         key,
+		data:        data,
 		contentType: contentType,
 	})
 	return nil
@@ -95,6 +116,38 @@ func newTestPersister(t *testing.T, handler http.HandlerFunc) (*Persister, *fake
 		newFileID:  generateFileID,
 	}
 	return persister, store, srv
+}
+
+func TestPersistAudioForUser(t *testing.T) {
+	persister, store, _ := newTestPersister(t, func(w http.ResponseWriter, r *http.Request) {})
+
+	data := []byte("RIFF\x24\x00\x00\x00WAVEfmt ")
+	tmp, err := os.CreateTemp(t.TempDir(), "audio-*.wav")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tmp.Close()
+	if _, err := tmp.Write(data); err != nil {
+		t.Fatal(err)
+	}
+
+	file, err := persister.PersistAudioForUser(context.Background(), tmp, int64(len(data)), "audio/wav", 42)
+	if err != nil {
+		t.Fatalf("音频转存失败: %v", err)
+	}
+	if !regexp.MustCompile(`^file_[0-9a-f]{24}\.wav$`).MatchString(file.FileID) {
+		t.Errorf("file_id 形态异常: %q", file.FileID)
+	}
+	if wantKey := "result/audio/" + file.FileID; file.FileKey != wantKey {
+		t.Errorf("FileKey = %q, want %q", file.FileKey, wantKey)
+	}
+	if file.MediaType != model.FileMediaTypeAudio || file.Purpose != model.FilePurposeResult ||
+		file.ContentType != "audio/wav" || file.Bytes != int64(len(data)) {
+		t.Errorf("文件记录 = %+v", file)
+	}
+	if len(store.uploads) != 1 || store.uploads[0].contentType != "audio/wav" {
+		t.Errorf("上传记录 = %+v", store.uploads)
+	}
 }
 
 func TestPersistVideoURLSuccess(t *testing.T) {

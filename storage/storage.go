@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"time"
 )
@@ -30,6 +31,9 @@ type Store interface {
 	ServiceAddress() string
 	// Upload 上传对象。key 形如 png/file_xxx.png。
 	Upload(ctx context.Context, key string, data []byte, contentType string) error
+	// UploadReader 从 reader 流式上传对象，size 为对象字节数。
+	// 用于大文件（如 30 分钟 TTS 音频），避免整份读入内存。
+	UploadReader(ctx context.Context, key string, r io.Reader, size int64, contentType string) error
 	// Delete 删除对象。语义是「确保对象不存在」：对象本来就不存在时视为成功，
 	// 调用方可以安全重试。
 	Delete(ctx context.Context, key string) error

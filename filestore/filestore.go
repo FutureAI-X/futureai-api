@@ -41,6 +41,10 @@ const (
 	// 该值只防住异常大文件；正常 1080p、30 秒的成片远小于它。
 	defaultVideoMaxBytes int64 = 500 << 20
 
+	// defaultAudioMaxBytes 单个语音合成结果上限。
+	// 30 分钟 24kHz、16-bit、单声道 WAV 约 86MB，200MB 留足余量。
+	defaultAudioMaxBytes int64 = 200 << 20
+
 	// defaultTimeout 单次图片转存（下载 + 上传）的总超时
 	defaultTimeout = 90 * time.Second
 
@@ -286,11 +290,103 @@ func (p *Persister) PersistBytes(ctx context.Context, data []byte) (*model.File,
 		model.FilePurposeUpload, 0, model.FileMediaTypeImage)
 }
 
+// PersistAudioForUser 把语音合成结果流式转存到对象存储并登记 files 表。
+//
+// 与图片不同，音频可能接近 200MB，不能整份读入内存。调用方把上游音频
+// 写到临时文件后传入；本方法只在重试时 Seek 回开头，不会整体缓冲。
+// 当前只接受 WAV，扩展名固定 .wav。
+func (p *Persister) PersistAudioForUser(ctx context.Context, r io.ReadSeeker, size int64, contentType string, userID int) (*model.File, error) {
+	if r == nil {
+		return nil, errors.New("音频内容为空")
+	}
+	if size <= 0 {
+		return nil, errors.New("音频内容为空")
+	}
+	if size > defaultAudioMaxBytes {
+		return nil, fmt.Errorf("音频大小 %d 超过上限 %d", size, defaultAudioMaxBytes)
+	}
+	contentType = strings.TrimSpace(contentType)
+	if contentType == "" {
+		contentType = "audio/wav"
+	}
+
+	// 校验 WAV 头，避免把 HTML/JSON 错误页当音频落库。
+	if _, err := r.Seek(0, io.SeekStart); err != nil {
+		return nil, fmt.Errorf("重置音频读取位置失败: %w", err)
+	}
+	header := make([]byte, 12)
+	if _, err := io.ReadFull(r, header); err != nil {
+		return nil, fmt.Errorf("读取音频头失败: %w", err)
+	}
+	if string(header[0:4]) != "RIFF" || string(header[8:12]) != "WAVE" {
+		return nil, errors.New("仅支持 WAV 音频")
+	}
+	if _, err := r.Seek(0, io.SeekStart); err != nil {
+		return nil, fmt.Errorf("重置音频读取位置失败: %w", err)
+	}
+
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	store, err := p.newStore(p.cfg.ServiceType, "")
+	if err != nil {
+		return nil, err
+	}
+
+	var lastErr error
+	for attempt := 0; attempt < maxInsertAttempts; attempt++ {
+		fileID, err := p.newFileID("wav")
+		if err != nil {
+			return nil, err
+		}
+		key := audioResultKeyPrefix + fileID
+
+		if _, err := r.Seek(0, io.SeekStart); err != nil {
+			return nil, fmt.Errorf("重置音频读取位置失败: %w", err)
+		}
+		if err := store.UploadReader(ctx, key, r, size, contentType); err != nil {
+			return nil, err
+		}
+
+		now := p.now()
+		expiresAt := now.Add(p.cfg.TTL)
+		file := &model.File{
+			FileID:         fileID,
+			ServiceType:    store.ServiceType(),
+			ServiceAddress: store.ServiceAddress(),
+			FileKey:        key,
+			URL:            store.ObjectURL(key),
+			TTLSeconds:     int(p.cfg.TTL / time.Second),
+			CreatedAt:      now,
+			ExpiresAt:      &expiresAt,
+			UserID:         userID,
+			MediaType:      model.FileMediaTypeAudio,
+			Purpose:        model.FilePurposeResult,
+			ContentType:    contentType,
+			Bytes:          size,
+		}
+
+		if err := p.createFile(file); err != nil {
+			lastErr = err
+			if model.IsDuplicateKeyError(err) {
+				common.SysErrorf("[FileStore] 音频 file_id 冲突，换一个重试: %s", fileID)
+				continue
+			}
+			p.cleanupAfterCreateFailure(store, fileID, key)
+			return nil, err
+		}
+		return file, nil
+	}
+
+	return nil, fmt.Errorf("file_id 冲突重试次数用尽: %w", lastErr)
+}
+
 // 生成结果在对象存储中的前缀。
 // 旧结果文件仍保留在 png/、jpg/ 等扩展名前缀下，新结果统一走 result/<media>/。
 const (
 	resultKeyPrefix      = "result/image/"
 	videoResultKeyPrefix = "result/video/"
+	audioResultKeyPrefix = "result/audio/"
 )
 
 // persistBytes 执行「上传对象 + 登记记录」。

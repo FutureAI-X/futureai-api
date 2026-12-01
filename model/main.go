@@ -198,6 +198,24 @@ func warnModelsWithoutCreditRule() {
 			continue
 		}
 
+		if m.Type == ModelTypeTTS {
+			var count int64
+			if err := DB.Model(&AudioCreditRule{}).
+				Where("model_id = ? AND status = ?", m.ID, 1).
+				Count(&count).Error; err != nil {
+				continue
+			}
+			if count == 0 {
+				missing = append(missing, m.Name+"(TTS)")
+			}
+			continue
+		}
+
+		// ASR 尚未实现端点与计费，暂不参与缺失规则告警。
+		if m.Type == ModelTypeASR {
+			continue
+		}
+
 		var count int64
 		if err := DB.Model(&CreditRule{}).
 			Where("model_id = ? AND status = ?", m.ID, 1).
@@ -309,6 +327,7 @@ func migrateDB() error {
 		&CreditRuleCondition{},
 		&VideoCreditRule{},
 		&VideoCreditRate{},
+		&AudioCreditRule{},
 		&CreditLog{},
 		&File{},
 		&App{},

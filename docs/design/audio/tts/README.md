@@ -19,7 +19,7 @@
 
 新增以下模块：
 
-- `type=audio` 的模型参数规格解析；
+- `type=tts` 的模型参数规格解析；
 - 音频计费规则；
 - 语音合成供应商适配器。
 
@@ -146,9 +146,9 @@ POST /v1/audio/tts
 
 ### 4.1 模型类型
 
-语音合成模型使用 `type=audio`。参数规格由新增的 `audioparam` 包解析，与 `imageparam`、`videoparam` 并列。
+语音合成模型使用 `type=tts`。参数规格由新增的 `audioparam` 包解析，与 `imageparam`、`videoparam` 并列。
 
-管理端保存规格时必须显式分发 `audio`，不能落入图像解析的默认分支。
+管理端保存规格时必须显式分发 `tts`，不能落入图像解析的默认分支。
 
 ### 4.2 参数规格
 
@@ -163,12 +163,12 @@ POST /v1/audio/tts
 
 ### 4.3 模型列表
 
-`GET /v1/models` 需要为 `type=audio` 的模型下发 `param_spec`。由于新增 `voice` 控件与 `voice_types` 字段，建议将 `param_spec_version` 提升到 2。
+`GET /v1/models` 需要为 `type=tts` 的模型下发 `param_spec`。`voice` 控件是附加能力，`param_spec_version` 保持 1，不因新增控件升版本。
 
 ### 4.4 管理端配置
 
 - 新建端点 `/v1/audio/tts`；
-- 新建 `type=audio` 的模型并绑定该端点；
+- 新建 `type=tts` 的模型并绑定该端点；
 - 为模型配置供应商与供应商模型；
 - 保存音频参数规格；
 - 配置音频计费规则；
@@ -194,7 +194,7 @@ type TTSSupplier interface {
 - `Audio`：流式读取器；
 - `ContentType`：上游返回的音频类型；
 - `FailureKind`：区分明确拒绝与结果不确定；
-- `Usage`：可选的音频时长等元数据。
+- `FailureReason`：供应商归一化后的失败原因。
 
 同一供应商如果同时支持语音合成与语音识别，可以由同一个供应商结构体分别实现两个能力接口，但接口本身保持独立。
 
@@ -222,9 +222,9 @@ type TTSCapabilityProvider interface {
 
 ### 5.3 并发控制
 
-供应商账号通常有并发上限。平台需要按供应商维度限制并发，所有用户共享同一账号额度。
+当前实现使用进程级 TTS worker 并发池，默认 8，覆盖“读取上游音频 + 临时落盘 + 上传”。超过并发位的任务等待；超过整体截止时间仍未开始的任务失败并退款。
 
-任务排队等待并发位。超过整体截止时间仍未开始上游调用的任务失败并退款。
+供应商账号通常还有独立的并发上限。多供应商或多实例部署时，需要按供应商与实例数调整并发池大小，避免超过上游额度。
 
 ## 6. 任务流程
 
@@ -258,7 +258,7 @@ type TTSCapabilityProvider interface {
 
 | 阶段 | 时限 |
 |---|---|
-| 上游提交确认 | 60 秒 |
+| 上游提交确认 | 5 分钟 |
 | 整体完成 | 40 分钟 |
 
 具体值可按供应商能力调整。任务进入终态后不再轮询。音频任务沿用现有轮询节奏：0–1 分钟每 2 秒，1–5 分钟每 5 秒，5 分钟以后每 15 秒。
@@ -308,7 +308,9 @@ type TTSCapabilityProvider interface {
 
 任务完成后返回 `file_id`、`data.url`、`url_expires_at`、`content_type`、`duration_ms` 与 `size_bytes`。
 
-音频结果沿用现有结果转存机制，文件扩展名为 `.wav`。自定义音色文件是否使用对象存储不在本期讨论。
+音频结果写入私有对象存储，任务完成时签发 COS 预签名 URL，客户端直接下载；签名失败时回落到现有 `/v1/images/get/:file_id` 代理路径，不新增读取端点。
+
+结果文件扩展名为 `.wav`，单文件上限 200MB。worker 先把上游音频写入临时文件，再用 `UploadReader` 流式上传，避免 30 分钟 WAV 整份读入内存。自定义音色文件是否使用对象存储不在本期讨论。
 
 ## 9. 扩展性
 
@@ -333,8 +335,7 @@ type TTSCapabilityProvider interface {
 | 事项 | 说明 |
 |---|---|
 | 自定义音色上传与创建 | 接口、任务类型、供应商克隆、文件存储策略 |
-| 音频结果存储 | 长音频的体积、流式上传与清理策略 |
-| 音频结果读取路径 | 是否新增 `/v1/files/get/:file_id` |
+| 临时文件清理 | 进程崩溃后可能残留 `futureai-tts-*.wav`，需要启动时清理策略 |
 | 多供应商内置音色枚举 | 一个模型绑定多个供应商时，`voice.options` 如何保持一致 |
 | 多实例并发控制 | 内存信号量只能限制单实例 |
 
@@ -350,7 +351,7 @@ type TTSCapabilityProvider interface {
 | 管理端规格分发 | `controller/admin_model.go` |
 | 模型列表下发规格 | `controller/model.go` |
 | 路由注册 | `router/router.go` |
-| 客户端接入文档 | `docs/api/audio/`，本期暂不编写 |
+| 客户端接入文档 | `docs/api/audio/README.md` |
 
 ## 12. 模型索引
 

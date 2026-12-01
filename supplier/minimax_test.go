@@ -86,15 +86,15 @@ func TestBuildMinimaxRequestGeneration(t *testing.T) {
 	}
 
 	want := map[string]interface{}{
-		"model":                    "MiniMax-H3-Image",
-		"prompt":                   "a cat",
-		"n":                        1,
-		"size":                     "2720x1536",
-		"response_format":          "url",
-		"stream":                   false,
-		"aigc_watermark":           false,
-		"disable_prompt_enhanced":  false,
-		"output_format":            "jpeg",
+		"model":                   "MiniMax-H3-Image",
+		"prompt":                  "a cat",
+		"n":                       1,
+		"size":                    "2720x1536",
+		"response_format":         "url",
+		"stream":                  false,
+		"aigc_watermark":          false,
+		"disable_prompt_enhanced": false,
+		"output_format":           "jpeg",
 	}
 	for key, value := range want {
 		if body[key] != value {
@@ -137,8 +137,10 @@ func TestMinimaxEstimateImageUsage(t *testing.T) {
 		Prompt: "a cat",
 		Size:   "2720x1536",
 	})
-	if gen.ImageOutputTokens != 4080 {
-		t.Errorf("ImageOutputTokens = %d, want 4080", gen.ImageOutputTokens)
+	// 2720x1536 按面积/1024 是 4080，但预扣按 2K 下限 4096 兜底，
+	// 避免上游按 2K 结算时出现大额补扣。
+	if gen.ImageOutputTokens != 4096 {
+		t.Errorf("ImageOutputTokens = %d, want 4096", gen.ImageOutputTokens)
 	}
 	if gen.ImageInputTokens != 0 {
 		t.Errorf("ImageInputTokens = %d, want 0", gen.ImageInputTokens)
@@ -148,9 +150,9 @@ func TestMinimaxEstimateImageUsage(t *testing.T) {
 	}
 
 	edit := m.EstimateImageUsage(ImageGenerateRequest{
-		Prompt:    "把猫换成狗",
-		Size:      "2720x1536",
-		ImageIDs:  []string{"file_a", "file_b"},
+		Prompt:   "把猫换成狗",
+		Size:     "2720x1536",
+		ImageIDs: []string{"file_a", "file_b"},
 	})
 	if edit.ImageInputTokens != 2*minimaxRefImageTokens {
 		t.Errorf("ImageInputTokens = %d, want %d", edit.ImageInputTokens, 2*minimaxRefImageTokens)
@@ -275,9 +277,9 @@ func TestMinimaxImageGenerateEditPath(t *testing.T) {
 
 func TestMinimaxFailures(t *testing.T) {
 	tests := []struct {
-		name string
-		status int
-		body string
+		name     string
+		status   int
+		body     string
 		wantKind string
 	}{
 		{"400", http.StatusBadRequest, `{"type":"error","error":{"type":"bad_request_error","message":"invalid params (2013)","http_code":"400"}}`, FailureRejected},

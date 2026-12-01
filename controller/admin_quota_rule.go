@@ -177,6 +177,14 @@ func AdminSaveCreditRule(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "视频模型请使用视频计费规则接口"})
 		return
 	}
+	if m.Type == model.ModelTypeTTS {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "语音合成模型请使用音频计费规则接口"})
+		return
+	}
+	if m.Type == model.ModelTypeASR {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "语音识别模型的计费规则暂未实现"})
+		return
+	}
 
 	// 验证参数组合映射项
 	for i, item := range req.Items {

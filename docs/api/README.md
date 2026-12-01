@@ -23,6 +23,7 @@
 | GET | `/v1/models` | [模型查询](models/list.md) |
 | POST | `/v1/images/generations` | [图像生成](image/README.md) |
 | POST | `/v1/videos/generations` | [视频生成](video/README.md) |
+| POST | `/v1/audio/tts` | [语音合成](audio/README.md) |
 | POST | `/v1/uploads/images` | [公开图片上传](file-upload/public-image-upload.md) |
 | POST | `/v1/files/upload/prepare` | [申请上传凭证](file-upload/reference-media-prepare.md) |
 | POST | `/v1/files/upload/complete` | [完成上传](file-upload/reference-media-complete.md) |
@@ -44,7 +45,7 @@
 
 ## 4 幂等键
 
-提交图像或视频生成时携带 `Idempotency-Key` 请求头，可在窗口内安全重试：
+提交图像、视频或语音合成时携带 `Idempotency-Key` 请求头，可在窗口内安全重试：
 
 ```bash
 curl -X POST https://futureaiapi.com/v1/images/generations \

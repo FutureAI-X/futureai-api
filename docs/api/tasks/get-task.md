@@ -37,6 +37,26 @@
 }
 ```
 
+音频任务完成时返回 `file_id` 与 COS 预签名地址，`data` 额外包含音频元数据：
+
+```json
+{
+  "taskId": "task_e629c5e8a37a614cf2289f650585aae4",
+  "status": "completed",
+  "kind": "audio",
+  "file_id": "file_6d41e4bf9a4bfac7b1ff97d7.wav",
+  "data": {
+    "url": "https://...cos.../result/audio/file_6d41e4bf9a4bfac7b1ff97d7.wav?...",
+    "url_expires_at": "2026-12-01T12:00:00Z",
+    "content_type": "audio/wav",
+    "duration_ms": 12345,
+    "size_bytes": 592560,
+    "format": "wav"
+  },
+  "error": null
+}
+```
+
 任务失败时，`data` 固定为 `null`，错误信息放在顶层 `error`：
 
 ```json
@@ -124,6 +144,7 @@ MOSS 是同步接口，由平台后台提交，任务在生成期间显示为 `p
 | 图片结果确认 | 创建后 60 分钟 |
 | MOSS 同步生成 | 创建后 15 分钟 |
 | 视频结果确认 | 创建后 180 分钟 |
+| 音频任务确认 | 创建后 40 分钟 |
 
 到达截止时间仍未完成的任务会转为 `failed` 并退款。`error.code` 取值如下。
 

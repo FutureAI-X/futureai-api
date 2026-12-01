@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { X, Image as ImageIcon, Coins } from 'lucide-react'
-import type { PricingModel, VideoCreditRule } from '../types/pricing'
+import type { AudioCreditRule, PricingModel, VideoCreditRule } from '../types/pricing'
 import { modelTypeLabel } from '../lib/model-type'
 import { CopyButton } from './CopyButton'
 import { OwnerAvatar } from './OwnerAvatar'
@@ -174,6 +174,52 @@ function VideoBillingDetail({ rule }: { rule: VideoCreditRule }) {
   )
 }
 
+// 音频计费详情：按计费字符计价。
+function AudioBillingDetail({ rule }: { rule: AudioCreditRule }) {
+  return (
+    <>
+      <div className='rounded-lg border border-border/60 p-4'>
+        <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
+          <div className='flex items-center gap-2'>
+            <Coins className='text-muted-foreground size-4' />
+            <h3 className='text-sm font-medium'>语音合成计费</h3>
+            <span className='bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-[11px] font-medium'>
+              按计费字符
+            </span>
+          </div>
+          <div className='flex items-baseline gap-1'>
+            <span className='text-base font-bold tracking-tight'>
+              {formatCredits(rule.credits_per_1k_chars ?? 0)}
+            </span>
+            <span className='text-muted-foreground text-[11px]'>积分 / 千字符</span>
+          </div>
+        </div>
+        <div className='mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2'>
+          <div>
+            <p className='text-muted-foreground text-[11px]'>单次最低积分</p>
+            <p className='mt-1 text-base font-bold tracking-tight'>{formatCredits(rule.min_credits ?? 0)}</p>
+          </div>
+          <div>
+            <p className='text-muted-foreground text-[11px]'>每次免费字符</p>
+            <p className='mt-1 text-base font-bold tracking-tight'>{rule.free_chars ?? 0}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className='rounded-lg border border-border/60 bg-muted/20 p-4'>
+        <h3 className='text-sm font-medium'>计费说明</h3>
+        <ul className='text-muted-foreground mt-2 space-y-1.5 text-xs leading-relaxed'>
+          <li>计费字符按模型参数规格里的 count_mode 统计；DeepSeek 使用 cjk_weighted，汉字算 2，其他字符算 1。</li>
+          <li>先扣除每次免费的字符数，再按每千字符单价线性计算。</li>
+          <li>单次结果低于最低积分时按最低积分收取。</li>
+          <li>任务失败或超时，提交时扣除的积分会全额退还。</li>
+        </ul>
+        {rule.description && <p className='text-muted-foreground mt-3 text-xs'>{rule.description}</p>}
+      </div>
+    </>
+  )
+}
+
 export function ModelDetailDialog({ model, onClose }: ModelDetailDialogProps) {
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -222,6 +268,7 @@ export function ModelDetailDialog({ model, onClose }: ModelDetailDialogProps) {
 
   const rule = model.credit_rule
   const videoRule = model.video_credit_rule
+  const audioRule = model.audio_credit_rule
   const perToken = rule?.rule_type === 'per_token'
   const refCredits = rule?.ref_image_credits ?? 0
   // 加价要求模型类型是「图像生成」（后端同时还要端点命中白名单）。
@@ -299,7 +346,9 @@ export function ModelDetailDialog({ model, onClose }: ModelDetailDialogProps) {
               </div>
             )}
 
-            {videoRule ? (
+            {audioRule ? (
+              <AudioBillingDetail rule={audioRule} />
+            ) : videoRule ? (
               <VideoBillingDetail rule={videoRule} />
             ) : rule ? (
               <>
