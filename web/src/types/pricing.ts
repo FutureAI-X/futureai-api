@@ -71,12 +71,8 @@ export interface AudioCreditRule {
   description?: string
   status: number
   billing_mode: string
-  /** 每一千个计费字符消耗的积分 */
-  credits_per_1k_chars: number
-  /** 单次最低积分，0=不设最低 */
-  min_credits: number
-  /** 每次请求免费的前 N 个计费字符 */
-  free_chars: number
+  /** 每一万个计费字符消耗的积分 */
+  credits_per_10k_chars: number
   created_at?: string
   updated_at?: string
 }

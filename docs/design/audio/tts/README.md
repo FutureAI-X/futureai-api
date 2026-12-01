@@ -273,7 +273,7 @@ type TTSCapabilityProvider interface {
 
 ```text
 计费字符 = count(text, cjk_weighted)
-积分 = max(最低积分, ceil(计费字符 / 1000 × 每千字符积分))
+积分 = 计费字符 ÷ 10000 × 每万字符积分
 ```
 
 汉字计 2，其他字符计 1。服务端校验、计费与任务响应使用同一口径。各模型的 `count_mode` 必须与上游计费口径一致。
@@ -286,12 +286,10 @@ type TTSCapabilityProvider interface {
 |---|---|
 | `model_id` | 模型 |
 | `billing_mode` | `per_character` |
-| `credits_per_1k_chars` | 每千计费字符积分 |
-| `min_credits` | 单次最低积分 |
-| `free_chars` | 每次免费字符数，可选 |
+| `credits_per_10k_chars` | 每万计费字符积分 |
 | `status` | 启用状态 |
 
-最低积分用于避免短文本的金额在积分精度收敛后变成 0。现有扣费逻辑拒绝“正数却收敛为 0”的金额。
+当前只支持按字符计费。积分按业务精度收敛，极短文本可能收敛为 0，按免费处理。
 
 ### 7.3 扣费与退款
 
@@ -302,7 +300,7 @@ type TTSCapabilityProvider interface {
 
 ### 7.4 公开定价
 
-`GET /api/pricing` 增加音频计费规则，返回 `billing_mode`、`count_mode`、`credits_per_1k_chars`、`min_credits` 与 `free_chars`，供客户端预估。
+`GET /api/pricing` 增加音频计费规则，返回 `billing_mode`、`count_mode` 与 `credits_per_10k_chars`，供客户端预估。
 
 ## 8. 结果
 

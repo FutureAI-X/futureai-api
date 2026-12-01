@@ -31,9 +31,8 @@ export function AudioCreditRuleManager({ open, onOpenChange, modelId, modelName 
 
   const [description, setDescription] = useState('')
   const [status, setStatus] = useState(1)
-  const [creditsPer1KChars, setCreditsPer1KChars] = useState('0')
-  const [minCredits, setMinCredits] = useState('0')
-  const [freeChars, setFreeChars] = useState('0')
+  const [billingMode, setBillingMode] = useState('per_character')
+  const [creditsPer10KChars, setCreditsPer10KChars] = useState('0')
 
   useEffect(() => {
     if (!open) return
@@ -52,16 +51,14 @@ export function AudioCreditRuleManager({ open, onOpenChange, modelId, modelName 
         if (!rule) {
           setDescription('')
           setStatus(1)
-          setCreditsPer1KChars('0')
-          setMinCredits('0')
-          setFreeChars('0')
+          setBillingMode('per_character')
+          setCreditsPer10KChars('0')
           return
         }
         setDescription(rule.description ?? '')
         setStatus(rule.status ?? 1)
-        setCreditsPer1KChars(formatCredits(rule.credits_per_1k_chars ?? 0))
-        setMinCredits(formatCredits(rule.min_credits ?? 0))
-        setFreeChars(String(rule.free_chars ?? 0))
+        setBillingMode(rule.billing_mode || 'per_character')
+        setCreditsPer10KChars(formatCredits(rule.credits_per_10k_chars ?? 0))
       })
       .catch(() => {
         if (!cancelled) setError('获取音频计费规则失败')
@@ -77,18 +74,9 @@ export function AudioCreditRuleManager({ open, onOpenChange, modelId, modelName 
 
   async function handleSave() {
     setError('')
-    const per1K = parseCredit(creditsPer1KChars)
-    const min = parseCredit(minCredits)
-    if (per1K === null) {
-      setError('每千字符积分格式不正确，最多 3 位小数')
-      return
-    }
-    if (min === null) {
-      setError('最低积分格式不正确，最多 3 位小数')
-      return
-    }
-    if (!/^\d+$/.test(freeChars.trim())) {
-      setError('免费字符数必须是非负整数')
+    const per10K = parseCredit(creditsPer10KChars)
+    if (per10K === null) {
+      setError('积分/万字符格式不正确，最多 3 位小数')
       return
     }
     if (description.trim().length > 255) {
@@ -101,10 +89,8 @@ export function AudioCreditRuleManager({ open, onOpenChange, modelId, modelName 
       const res = await saveAudioCreditRule(modelId, {
         description: description.trim(),
         status,
-        billing_mode: 'per_character',
-        credits_per_1k_chars: per1K,
-        min_credits: min,
-        free_chars: Number(freeChars.trim()),
+        billing_mode: billingMode,
+        credits_per_10k_chars: per10K,
       })
       if (!res.success) {
         setError(res.message || '保存失败')
@@ -149,38 +135,33 @@ export function AudioCreditRuleManager({ open, onOpenChange, modelId, modelName 
               {error && <div className='bg-destructive/10 text-destructive rounded-lg px-4 py-3 text-sm'>{error}</div>}
 
               <div className='border-border/60 rounded-lg border p-5'>
-                <div className='flex items-center justify-between'>
-                  <h3 className='text-sm font-medium'>计费方式</h3>
-                  <span className='bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-[11px] font-medium'>
-                    按计费字符
-                  </span>
-                </div>
+                <h3 className='mb-3 text-sm font-medium'>计费模式</h3>
+                <select
+                  value={billingMode}
+                  onChange={(e) => setBillingMode(e.target.value)}
+                  className='border-border/60 bg-background focus-visible:ring-ring flex h-9 w-full rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none'
+                >
+                  <option value='per_character'>按字符计费</option>
+                </select>
                 <p className='text-muted-foreground mt-2 text-xs leading-relaxed'>
                   计费字符按模型参数规格里的 count_mode 统计。DeepSeek 语音合成使用 cjk_weighted：汉字算 2，其他字符算 1。
                 </p>
               </div>
 
               <div className='border-border/60 rounded-lg border p-5'>
-                <h3 className='mb-4 text-sm font-medium'>费率</h3>
+                <h3 className='mb-3 text-sm font-medium'>按字符计费</h3>
+                <div className='space-y-2'>
+                  <label className='text-sm font-medium'>积分 / 万字符</label>
+                  <CreditAmountInput value={creditsPer10KChars} onChange={setCreditsPer10KChars} />
+                </div>
+                <p className='text-muted-foreground mt-3 text-xs leading-relaxed'>
+                  总积分 = 计费字符 ÷ 10000 × 积分/万字符。填 0 表示免费。
+                </p>
+              </div>
+
+              <div className='border-border/60 rounded-lg border p-5'>
+                <h3 className='mb-3 text-sm font-medium'>状态与说明</h3>
                 <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                  <div className='space-y-2'>
-                    <label className='text-sm font-medium'>每千字符积分</label>
-                    <CreditAmountInput value={creditsPer1KChars} onChange={setCreditsPer1KChars} />
-                  </div>
-                  <div className='space-y-2'>
-                    <label className='text-sm font-medium'>单次最低积分</label>
-                    <CreditAmountInput value={minCredits} onChange={setMinCredits} />
-                  </div>
-                  <div className='space-y-2'>
-                    <label className='text-sm font-medium'>每次免费字符数</label>
-                    <input
-                      type='text'
-                      inputMode='numeric'
-                      value={freeChars}
-                      onChange={(e) => setFreeChars(e.target.value)}
-                      className='border-border/60 bg-background focus-visible:ring-ring flex h-9 w-full rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none'
-                    />
-                  </div>
                   <div className='space-y-2'>
                     <label className='text-sm font-medium'>状态</label>
                     <select
@@ -192,22 +173,18 @@ export function AudioCreditRuleManager({ open, onOpenChange, modelId, modelName 
                       <option value={2}>禁用</option>
                     </select>
                   </div>
+                  <div className='space-y-2'>
+                    <label className='text-sm font-medium'>说明</label>
+                    <input
+                      type='text'
+                      value={description}
+                      maxLength={255}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder='展示给用户的可选说明'
+                      className='border-border/60 bg-background focus-visible:ring-ring flex h-9 w-full rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none'
+                    />
+                  </div>
                 </div>
-                <p className='text-muted-foreground mt-3 text-xs leading-relaxed'>
-                  总积分 = max(最低积分, 超出免费字符的部分 ÷ 1000 × 每千字符积分)。填 0 表示不收费或不计最低。
-                </p>
-              </div>
-
-              <div className='border-border/60 rounded-lg border p-5'>
-                <h3 className='mb-3 text-sm font-medium'>说明</h3>
-                <input
-                  type='text'
-                  value={description}
-                  maxLength={255}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder='展示给用户的可选说明'
-                  className='border-border/60 bg-background focus-visible:ring-ring flex h-9 w-full rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none'
-                />
               </div>
             </div>
           )}

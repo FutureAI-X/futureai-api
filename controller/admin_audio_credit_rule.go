@@ -36,12 +36,10 @@ func AdminGetAudioCreditRule(c *gin.Context) {
 
 // AdminSaveAudioCreditRuleRequest 保存音频计费规则的请求。
 type AdminSaveAudioCreditRuleRequest struct {
-	Description       string  `json:"description"`
-	Status            int     `json:"status"`
-	BillingMode       string  `json:"billing_mode"`
-	CreditsPer1KChars float64 `json:"credits_per_1k_chars"`
-	MinCredits        float64 `json:"min_credits"`
-	FreeChars         int     `json:"free_chars"`
+	Description        string  `json:"description"`
+	Status             int     `json:"status"`
+	BillingMode        string  `json:"billing_mode"`
+	CreditsPer10KChars float64 `json:"credits_per_10k_chars"`
 }
 
 // AdminSaveAudioCreditRule 保存音频计费规则（创建或全量更新）。
@@ -73,13 +71,11 @@ func AdminSaveAudioCreditRule(c *gin.Context) {
 		billingMode = model.AudioBillingModePerCharacter
 	}
 	rule := &model.AudioCreditRule{
-		ModelID:           modelID,
-		Description:       strings.TrimSpace(req.Description),
-		Status:            req.Status,
-		BillingMode:       billingMode,
-		CreditsPer1KChars: req.CreditsPer1KChars,
-		MinCredits:        req.MinCredits,
-		FreeChars:         req.FreeChars,
+		ModelID:            modelID,
+		Description:        strings.TrimSpace(req.Description),
+		Status:             req.Status,
+		BillingMode:        billingMode,
+		CreditsPer10KChars: req.CreditsPer10KChars,
 	}
 	if rule.Status == 0 {
 		rule.Status = 1

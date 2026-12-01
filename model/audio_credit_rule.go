@@ -31,14 +31,8 @@ type AudioCreditRule struct {
 	// BillingMode 当前只有 per_character。
 	BillingMode string `json:"billing_mode" gorm:"size:32;not null;default:'per_character'"`
 
-	// CreditsPer1KChars 每一千个计费字符消耗的积分。
-	CreditsPer1KChars float64 `json:"credits_per_1k_chars" gorm:"type:numeric(20,10);not null;default:0"`
-
-	// MinCredits 单次请求最低积分；0 表示不设最低。
-	MinCredits float64 `json:"min_credits" gorm:"type:numeric(20,10);not null;default:0"`
-
-	// FreeChars 每次请求免费的前 N 个计费字符；0 表示不免费。
-	FreeChars int `json:"free_chars" gorm:"not null;default:0"`
+	// CreditsPer10KChars 每一万个计费字符消耗的积分。
+	CreditsPer10KChars float64 `json:"credits_per_10k_chars" gorm:"type:numeric(20,10);not null;default:0"`
 
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
@@ -62,7 +56,7 @@ func audioCreditErrorf(format string, args ...interface{}) error {
 
 // ValidateAudioCreditRule 校验规则本身的不变量。
 //
-// 只做与数据库无关的检查；模型是否存在、类型是否为 audio 由控制器负责。
+// 只做与数据库无关的检查；模型是否存在、类型是否为 tts 由控制器负责。
 func ValidateAudioCreditRule(rule *AudioCreditRule) error {
 	if rule == nil {
 		return audioCreditErrorf("音频计费规则不能为空")
@@ -79,25 +73,14 @@ func ValidateAudioCreditRule(rule *AudioCreditRule) error {
 	if rule.Status != 1 && rule.Status != 2 {
 		return audioCreditErrorf("规则状态无效")
 	}
-	if rule.FreeChars < 0 {
-		return audioCreditErrorf("免费字符数不能为负数")
-	}
 	if len([]rune(rule.Description)) > 255 {
 		return audioCreditErrorf("说明不能超过 255 个字符")
 	}
-	for _, item := range []struct {
-		name  string
-		value float64
-	}{
-		{"每千字符积分", rule.CreditsPer1KChars},
-		{"最低积分", rule.MinCredits},
-	} {
-		if item.value < 0 {
-			return audioCreditErrorf("%s不能为负数", item.name)
-		}
-		if !ValidCreditPrecision(item.value) {
-			return audioCreditErrorf("%s最多支持%d位小数", item.name, CreditPrecision)
-		}
+	if rule.CreditsPer10KChars < 0 {
+		return audioCreditErrorf("每万字符积分不能为负数")
+	}
+	if !ValidCreditPrecision(rule.CreditsPer10KChars) {
+		return audioCreditErrorf("每万字符积分最多支持%d位小数", CreditPrecision)
 	}
 	return nil
 }
@@ -140,12 +123,10 @@ func SaveAudioCreditRule(rule *AudioCreditRule) error {
 		case err == nil:
 			rule.ID = existing.ID
 			return tx.Model(&AudioCreditRule{}).Where("id = ?", existing.ID).Updates(map[string]interface{}{
-				"description":          strings.TrimSpace(rule.Description),
-				"status":               rule.Status,
-				"billing_mode":         rule.BillingMode,
-				"credits_per_1k_chars": rule.CreditsPer1KChars,
-				"min_credits":          rule.MinCredits,
-				"free_chars":           rule.FreeChars,
+				"description":           strings.TrimSpace(rule.Description),
+				"status":                rule.Status,
+				"billing_mode":          rule.BillingMode,
+				"credits_per_10k_chars": rule.CreditsPer10KChars,
 			}).Error
 		case errors.Is(err, gorm.ErrRecordNotFound):
 			rule.ID = 0
@@ -158,19 +139,11 @@ func SaveAudioCreditRule(rule *AudioCreditRule) error {
 
 // ComputeAudioCredits 按计费规则与字符数计算积分。
 //
-// 先扣除免费字符，再按每千字符单价线性计算；结果收敛到业务精度。
-// 计费字符为 0 时不收取最低积分。
+// 按每万字符单价线性计算，结果收敛到业务精度。
 func ComputeAudioCredits(rule *AudioCreditRule, billableChars int) float64 {
 	if rule == nil || billableChars <= 0 {
 		return 0
 	}
-	billable := billableChars - rule.FreeChars
-	if billable <= 0 {
-		return 0
-	}
-	credits := float64(billable) * rule.CreditsPer1KChars / 1000
-	if credits < rule.MinCredits {
-		credits = rule.MinCredits
-	}
+	credits := float64(billableChars) * rule.CreditsPer10KChars / 10000
 	return RoundCredits(credits)
 }

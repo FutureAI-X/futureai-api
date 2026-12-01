@@ -184,24 +184,14 @@ function AudioBillingDetail({ rule }: { rule: AudioCreditRule }) {
             <Coins className='text-muted-foreground size-4' />
             <h3 className='text-sm font-medium'>语音合成计费</h3>
             <span className='bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-[11px] font-medium'>
-              按计费字符
+              按字符计费
             </span>
           </div>
           <div className='flex items-baseline gap-1'>
             <span className='text-base font-bold tracking-tight'>
-              {formatCredits(rule.credits_per_1k_chars ?? 0)}
+              {formatCredits(rule.credits_per_10k_chars ?? 0)}
             </span>
-            <span className='text-muted-foreground text-[11px]'>积分 / 千字符</span>
-          </div>
-        </div>
-        <div className='mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2'>
-          <div>
-            <p className='text-muted-foreground text-[11px]'>单次最低积分</p>
-            <p className='mt-1 text-base font-bold tracking-tight'>{formatCredits(rule.min_credits ?? 0)}</p>
-          </div>
-          <div>
-            <p className='text-muted-foreground text-[11px]'>每次免费字符</p>
-            <p className='mt-1 text-base font-bold tracking-tight'>{rule.free_chars ?? 0}</p>
+            <span className='text-muted-foreground text-[11px]'>积分 / 万字符</span>
           </div>
         </div>
       </div>
@@ -210,8 +200,7 @@ function AudioBillingDetail({ rule }: { rule: AudioCreditRule }) {
         <h3 className='text-sm font-medium'>计费说明</h3>
         <ul className='text-muted-foreground mt-2 space-y-1.5 text-xs leading-relaxed'>
           <li>计费字符按模型参数规格里的 count_mode 统计；DeepSeek 使用 cjk_weighted，汉字算 2，其他字符算 1。</li>
-          <li>先扣除每次免费的字符数，再按每千字符单价线性计算。</li>
-          <li>单次结果低于最低积分时按最低积分收取。</li>
+          <li>总积分 = 计费字符 ÷ 10000 × 积分/万字符。</li>
           <li>任务失败或超时，提交时扣除的积分会全额退还。</li>
         </ul>
         {rule.description && <p className='text-muted-foreground mt-3 text-xs'>{rule.description}</p>}

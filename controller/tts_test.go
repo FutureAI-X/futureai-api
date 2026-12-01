@@ -47,20 +47,18 @@ func TestWAVDurationMSRejectsNonWAV(t *testing.T) {
 
 func TestComputeAudioBilling(t *testing.T) {
 	rule := &model.AudioCreditRule{
-		ID:                1,
-		BillingMode:       model.AudioBillingModePerCharacter,
-		CreditsPer1KChars: 1.5,
-		MinCredits:        0.01,
-		FreeChars:         10,
+		ID:                 1,
+		BillingMode:        model.AudioBillingModePerCharacter,
+		CreditsPer10KChars: 15,
 	}
-	res, err := computeAudioBilling(rule, 110, "cjk_weighted")
+	res, err := computeAudioBilling(rule, 100, "cjk_weighted")
 	if err != nil {
 		t.Fatalf("计费失败: %v", err)
 	}
 	if res.Total != 0.15 {
 		t.Errorf("Total = %v, want 0.15", res.Total)
 	}
-	if res.Snapshot.BillableChars != 110 || res.Snapshot.CountMode != "cjk_weighted" {
+	if res.Snapshot.BillableChars != 100 || res.Snapshot.CountMode != "cjk_weighted" {
 		t.Errorf("Snapshot = %+v", res.Snapshot)
 	}
 }
