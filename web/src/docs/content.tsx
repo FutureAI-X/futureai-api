@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  AudioLines,
   Contact,
-  Film,
   Image as ImageIcon,
   Infinity as InfinityIcon,
   KeyRound,
@@ -339,10 +339,75 @@ const videoAccess = (
   </div>
 )
 
+// ── 八、FutureAI Audio 下载与接入 ──
+const audioAccess = (
+  <div>
+    <DocH2>下载安装</DocH2>
+    <DocP>
+      FutureAI Audio 支持 Windows 和 macOS，任选一个网盘下载安装；如网盘中缺少对应系统版本，可
+      <DocLink to='/docs/contact'>联系我们</DocLink>。
+    </DocP>
+
+    <div className='mt-4 grid gap-3 sm:grid-cols-2'>
+      <NetdiskCard
+        name='百度网盘'
+        url='https://pan.baidu.com/s/1BPLShsabSMCZj4iIgDxw3g?pwd=uttk'
+        code='uttk'
+      />
+      <NetdiskCard
+        name='夸克网盘'
+        url='https://pan.quark.cn/s/c5ada792bd12?pwd=mtWV'
+        code='mtWV'
+      />
+    </div>
+
+    <DocP>
+      链接已包含提取码；如未自动填入，请复制上方提取码。链接失效可
+      <DocLink to='/docs/contact'>联系我们</DocLink>。
+    </DocP>
+
+    <DocH2>配置 API Key</DocH2>
+    <Steps>
+      <Step n={1} title='创建 API Key'>
+        <p>
+          还没有 API Key？按
+          <DocLink to='/docs/api-key'>《创建 API Key》</DocLink>
+          创建并复制。
+        </p>
+      </Step>
+      <Step n={2} title='填入模型管理'>
+        <p>打开 FutureAI Audio 左侧的「模型管理」，把 API Key 填入对应输入框。</p>
+        <DocImage
+          src={image('futureai-audio-settings.png')}
+          alt='FutureAI Audio 模型管理页面'
+          hint='截图内容：FutureAI Audio 模型管理页面，包含 API Key 与 API 域名输入框。'
+        />
+      </Step>
+      <Step n={3} title='填写 API 域名'>
+        <p>
+          API 域名默认为
+          <DocStrong> https://futureaiapi.com</DocStrong>
+          ，一般无需修改；填写域名即可，无需带 /v1（会自动补全）。
+        </p>
+        <CodeLine value='https://futureaiapi.com' />
+      </Step>
+    </Steps>
+
+    <DocH2>开始合成语音</DocH2>
+    <DocP>
+      保存配置后，打开「语音合成」页面，输入文本并选择音色即可提交。
+      音色与参数规格由所选语音合成模型决定。
+    </DocP>
+    <DocP>
+      任务提交后可在右侧查看进度，完成后音频会自动保存到本地，也可以在「历史记录」中查看。
+    </DocP>
+  </div>
+)
+
 // ── FutureAI 产品 ──
-// Film、无限画布暂未上线，先统一展示占位内容。
+// 无限画布暂未上线，先统一展示占位内容。
 const video = videoAccess
-const film = <ComingSoon />
+const audio = audioAccess
 const canvas = <ComingSoon />
 
 export const DOC_GROUPS: DocGroup[] = [
@@ -404,11 +469,11 @@ export const DOC_GROUPS: DocGroup[] = [
         content: video,
       },
       {
-        slug: 'film',
-        title: 'FutureAI Film',
-        summary: '即将上线，敬请期待。',
-        icon: Film,
-        content: film,
+        slug: 'audio',
+        title: 'FutureAI Audio',
+        summary: '下载安装 FutureAI Audio，并把 API Key 和 API 域名填入客户端。',
+        icon: AudioLines,
+        content: audio,
       },
       {
         slug: 'canvas',
