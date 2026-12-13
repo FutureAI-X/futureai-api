@@ -125,5 +125,6 @@
 |---|---|
 | `MiniMax-H3` | [minimax-h3.md](minimax-h3.md) |
 | `MAGI-2` | [magi-2.md](magi-2.md) |
+| `HappyWan` / `HappyWan Prime` | [happywan.md](happywan.md) |
 
 模型以管理端实际配置为准。

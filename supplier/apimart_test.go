@@ -1077,6 +1077,258 @@ func TestAPIMartVideoGenerateTimeoutIsUnknown(t *testing.T) {
 	}
 }
 
+// ── APIMart 视频（HappyWan / HappyWan Prime）──
+
+func testHappyWanVideoReq(vendorModelID string) VideoGenerateRequest {
+	return VideoGenerateRequest{
+		Model:         "HappyWan",
+		Prompt:        "a cat walking in the rain",
+		Duration:      5,
+		Resolution:    "720P",
+		Ratio:         "16:9",
+		VendorModelID: vendorModelID,
+	}
+}
+
+// 参考请求的全部固定字段：音轨字段名必须是 audio（不是 generate_audio），
+// 纯图片参考必须带 generation_type=reference，且不发送 seed。
+func TestBuildHappyWanVideoRequestWritesReferenceFields(t *testing.T) {
+	req := testHappyWanVideoReq("happywan")
+	req.ImageURLs = []string{"https://a.png"}
+	req.VideoURLs = []string{"https://a.mp4"}
+	req.AudioURLs = []string{"https://a.mp3"}
+
+	body, err := buildAPIMartVideoRequest(req)
+	if err != nil {
+		t.Fatalf("buildAPIMartVideoRequest() error = %v", err)
+	}
+
+	wants := map[string]interface{}{
+		"model":                    "happywan",
+		"prompt":                   req.Prompt,
+		"duration":                 5,
+		"resolution":               "720P",
+		"aspect_ratio":             "16:9",
+		"audio":                    true,
+		"nsfw_check":               false,
+		"watermark":                false,
+		"omni_reference_task_type": "reference",
+		"generation_type":          "reference",
+	}
+	for k, want := range wants {
+		if got := body[k]; got != want {
+			t.Errorf("%s = %v, want %v（请求体=%v）", k, got, want, body)
+		}
+	}
+
+	for key, want := range map[string][]string{
+		"image_urls": req.ImageURLs,
+		"video_urls": req.VideoURLs,
+		"audio_urls": req.AudioURLs,
+	} {
+		got, ok := body[key].([]string)
+		if !ok || len(got) != len(want) || got[0] != want[0] {
+			t.Errorf("%s = %#v, want %#v", key, body[key], want)
+		}
+	}
+
+	for _, key := range []string{"generate_audio", "seed"} {
+		if _, ok := body[key]; ok {
+			t.Errorf("HappyWan 不应发送 %s: %v", key, body)
+		}
+	}
+	if len(body) != len(wants)+3 {
+		t.Errorf("请求体字段数 = %d, want %d（存在未预期字段）: %v", len(body), len(wants)+3, body)
+	}
+}
+
+// 无素材时退回 auto（文生视频）；有任意素材时固定 reference。
+// generation_type 只在有图片时写，纯视频/纯音频参考不写。
+func TestBuildHappyWanVideoRequestReferenceModes(t *testing.T) {
+	tests := []struct {
+		name               string
+		images             []string
+		videos             []string
+		audios             []string
+		wantTaskType       string
+		wantGenerationType bool
+	}{
+		{"纯图片", []string{"https://a.png"}, nil, nil, "reference", true},
+		{"纯视频", nil, []string{"https://a.mp4"}, nil, "reference", false},
+		{"纯音频", nil, nil, []string{"https://a.mp3"}, "reference", false},
+		{"图片加音频", []string{"https://a.png"}, nil, []string{"https://a.mp3"}, "reference", true},
+		{"无素材", nil, nil, nil, "auto", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := testHappyWanVideoReq("happywan")
+			req.ImageURLs = tt.images
+			req.VideoURLs = tt.videos
+			req.AudioURLs = tt.audios
+
+			body, err := buildAPIMartVideoRequest(req)
+			if err != nil {
+				t.Fatalf("buildAPIMartVideoRequest() error = %v", err)
+			}
+			if got := body["omni_reference_task_type"]; got != tt.wantTaskType {
+				t.Errorf("omni_reference_task_type = %v, want %v", got, tt.wantTaskType)
+			}
+
+			got, hasGenerationType := body["generation_type"]
+			if hasGenerationType != tt.wantGenerationType {
+				t.Errorf("generation_type 存在性 = %v, want %v（请求体=%v）",
+					hasGenerationType, tt.wantGenerationType, body)
+			}
+			if hasGenerationType && got != "reference" {
+				t.Errorf("generation_type = %v, want reference", got)
+			}
+		})
+	}
+}
+
+func TestBuildHappyWanVideoRequestResolutions(t *testing.T) {
+	for _, resolution := range []string{"480P", "720P", "1080P"} {
+		t.Run(resolution, func(t *testing.T) {
+			req := testHappyWanVideoReq("happywan")
+			req.Resolution = resolution
+
+			body, err := buildAPIMartVideoRequest(req)
+			if err != nil {
+				t.Fatalf("buildAPIMartVideoRequest() error = %v", err)
+			}
+			if got := body["resolution"]; got != resolution {
+				t.Errorf("resolution = %v, want %v", got, resolution)
+			}
+		})
+	}
+
+	// 控制器已把分辨率归一化为大写；供应商侧再兜底一次。
+	req := testHappyWanVideoReq("happywan")
+	req.Resolution = "720p"
+	body, err := buildAPIMartVideoRequest(req)
+	if err != nil {
+		t.Fatalf("小写分辨率应被接受: %v", err)
+	}
+	if got := body["resolution"]; got != "720P" {
+		t.Errorf("resolution = %v, want 720P", got)
+	}
+
+	req.Resolution = "2K"
+	if _, err := buildAPIMartVideoRequest(req); err == nil {
+		t.Error("HappyWan 不支持 2K，应该返回错误")
+	}
+}
+
+func TestBuildHappyWanVideoRequestAllowsAdaptive(t *testing.T) {
+	req := testHappyWanVideoReq("happywan")
+	req.Ratio = "adaptive"
+
+	body, err := buildAPIMartVideoRequest(req)
+	if err != nil {
+		t.Fatalf("buildAPIMartVideoRequest() error = %v", err)
+	}
+	if got := body["aspect_ratio"]; got != "adaptive" {
+		t.Errorf("aspect_ratio = %v, want adaptive", got)
+	}
+}
+
+func TestBuildHappyWanPrimeVideoRequestUsesVendorModelID(t *testing.T) {
+	req := testHappyWanVideoReq("happywan-prime")
+
+	body, err := buildAPIMartVideoRequest(req)
+	if err != nil {
+		t.Fatalf("buildAPIMartVideoRequest() error = %v", err)
+	}
+	if got := body["model"]; got != "happywan-prime" {
+		t.Errorf("model = %v, want happywan-prime", got)
+	}
+}
+
+func TestBuildHappyWanVideoRequestRejectsInvalidInput(t *testing.T) {
+	tests := []struct {
+		name   string
+		mutate func(*VideoGenerateRequest)
+	}{
+		{"未登记的供应商模型 ID", func(r *VideoGenerateRequest) { r.VendorModelID = "happywan-ultra" }},
+		{"不支持的 resolution", func(r *VideoGenerateRequest) { r.Resolution = "2K" }},
+		{"空 ratio", func(r *VideoGenerateRequest) { r.Ratio = "  " }},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := testHappyWanVideoReq("happywan")
+			tt.mutate(&req)
+			if _, err := buildAPIMartVideoRequest(req); err == nil {
+				t.Fatal("buildAPIMartVideoRequest() error = nil, want error")
+			}
+		})
+	}
+}
+
+// 端到端锁住 HappyWan 的线上字段：audio 而不是 generate_audio，且带 watermark。
+func TestAPIMartHappyWanVideoGenerateSendsAudioField(t *testing.T) {
+	var received map[string]interface{}
+	var gotPath, gotAuth string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotAuth = r.Header.Get("Authorization")
+		if err := json.NewDecoder(r.Body).Decode(&received); err != nil {
+			t.Errorf("解析上游收到的请求体失败: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"code":200,"data":[{"status":"submitted","task_id":"task_hw"}]}`)
+	}))
+	defer srv.Close()
+
+	common.SetOutboundClientForTest(srv.Client())
+	defer common.SetOutboundClientForTest(nil)
+
+	a := &apimart{cfg: Config{BaseURL: srv.URL, APIKey: "test-key"}}
+	req := testHappyWanVideoReq("happywan")
+	req.ImageURLs = []string{"https://a.png"}
+
+	resp := a.VideoGenerate(context.Background(), req)
+
+	if resp.Code != "success" {
+		t.Fatalf("Code = %q, want success (kind %q)", resp.Code, resp.FailureKind)
+	}
+	if resp.Data["taskId"] != "task_hw" {
+		t.Errorf("taskId = %v, want task_hw", resp.Data["taskId"])
+	}
+	if resp.Data["kind"] != ResultKindVideo {
+		t.Errorf("kind = %v, want %q", resp.Data["kind"], ResultKindVideo)
+	}
+	if gotPath != "/v1/videos/generations" {
+		t.Errorf("请求路径 = %q, want /v1/videos/generations", gotPath)
+	}
+	if gotAuth != "Bearer test-key" {
+		t.Errorf("Authorization = %q, want Bearer test-key", gotAuth)
+	}
+
+	if got := received["audio"]; got != true {
+		t.Errorf("上游收到的 audio = %v, want true", got)
+	}
+	if _, ok := received["generate_audio"]; ok {
+		t.Errorf("HappyWan 不应发送 generate_audio: %v", received)
+	}
+	if _, ok := received["seed"]; ok {
+		t.Errorf("HappyWan 不应发送 seed: %v", received)
+	}
+	if got := received["watermark"]; got != false {
+		t.Errorf("上游收到的 watermark = %v, want false", got)
+	}
+	if got := received["generation_type"]; got != "reference" {
+		t.Errorf("上游收到的 generation_type = %v, want reference", got)
+	}
+	if got := received["omni_reference_task_type"]; got != "reference" {
+		t.Errorf("上游收到的 omni_reference_task_type = %v, want reference", got)
+	}
+	if got := received["resolution"]; got != "720P" {
+		t.Errorf("上游收到的 resolution = %v, want 720P", got)
+	}
+}
+
 // videos[].url 可能是数组也可能是字符串；两种形态都要能取到成片地址。
 func TestVideoTaskQueryCompletedURLShapes(t *testing.T) {
 	tests := []struct {

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/textproto"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/FutureAI-X/futureai-api/common"
@@ -495,41 +496,92 @@ func apimartTaskID(data json.RawMessage) (string, error) {
 	return "", fmt.Errorf("data 中缺少任务 ID")
 }
 
-// ── APIMart 视频生成（MAGI-2）──
+// ── APIMart 视频生成 ──
 
 // apimartVideoModelSpec 单个平台视频模型在 APIMart 侧的固定参数。
 //
-// 分辨率、声音、审核、种子与参考模式全部由代码显式写入请求体，不依赖上游默认值：
-// 上游调整默认行为时，平台的输出规格与计费口径都不受影响。
+// 分辨率、音轨字段、审核、水印、种子与参考模式全部由代码显式写入请求体，
+// 不依赖上游默认值：上游调整默认行为时，平台的输出规格与计费口径都不受影响。
 // 规格按供应商模型 ID 登记：平台模型名是管理端自由配置的对外别名，
 // 真正决定上游行为的是供应商模型 ID。未登记的供应商模型在提交时拒绝（fail-closed）。
 type apimartVideoModelSpec struct {
-	// upstreamResolution 上游要求的固定输出分辨率写法。MAGI-2 文档使用小写 1080p。
-	upstreamResolution string
-	// platformResolution 平台侧唯一允许的分辨率档位。
-	// 校验它是为了防止管理端规格配错后「按 720P 计费、实际出 1080p」的错配。
-	platformResolution string
-	// generateAudio / nsfwCheck 是写死值，不开放给调用方。
-	generateAudio bool
-	nsfwCheck     bool
-	// referenceMode 为 true 时，带参考素材的请求固定按参考模式提交。
+	// resolutions 平台分辨率档位（大写）→ 上游要求的写法。
+	// 平台侧可选档位必须与计费价目表一致，避免「按 720P 计费、实际出 1080p」。
+	resolutions map[string]string
+
+	// audioField 上游音轨开关的字段名。MAGI-2 使用 generate_audio，
+	// HappyWan 使用 audio。
+	audioField string
+	// audio 是写入 audioField 的固定值，不开放给调用方。
+	audio bool
+	// nsfwCheck 是写入 nsfw_check 的固定值。
+	nsfwCheck bool
+
+	// watermark / seed 非 nil 时固定写入对应字段；nil 表示不发送。
+	// 不同上游对同名字段的接受程度不同，因此按模型登记而不是统一发送。
+	watermark *bool
+	seed      *int
+
+	// referenceMode 为 true 时，带参考素材的请求固定按参考模式提交；
+	// 没有参考素材时保持 auto（文生视频）。
 	referenceMode bool
+	// generationTypeReference 为 true 时，带图片的参考请求显式写
+	// generation_type=reference。HappyWan 的纯图片参考必须写该字段，
+	// 否则上游返回 400（needs reference inputs）。
+	generationTypeReference bool
+	// allowAdaptive 为 true 时开放 aspect_ratio=adaptive。
+	// 参考生视频没有可跟随的首帧，MAGI-2 不开放；HappyWan 由上游根据素材决定。
+	allowAdaptive bool
+}
+
+// apimartSeedRandom 固定随机种子，供需要显式下发 seed 的视频模型引用。
+var apimartSeedRandom = -1
+
+// apimartHappyWanResolutions HappyWan / HappyWan Prime 支持的分辨率档位。
+// 上游使用大写写法，与平台侧一致，因此直接透传。
+var apimartHappyWanResolutions = map[string]string{
+	"480P":  "480P",
+	"720P":  "720P",
+	"1080P": "1080P",
 }
 
 // apimartVideoModels 供应商模型 ID → APIMart 视频规格。
 //
-// 平台模型名可以自由配置（例如「MAGI-2」「MAGI-2 参考生视频」），
-// 只要管理端把供应商模型 ID 映射到 `magi-2`，就会命中这份规格。
+// 平台模型名可以自由配置（例如「HappyWan」「HappyWan Prime」），
+// 只要管理端把供应商模型 ID 映射到这里的 key，就会命中对应规格。
 //
-// MAGI-2 只开放参考生视频：图片一律是参考图，不做首帧/尾帧；
-// 视频与音频参考也按同一模式提交。
+// MAGI-2、HappyWan 与 HappyWan Prime 都只开放参考生视频：图片一律是参考图，
+// 不做首帧/尾帧；没有参考素材时按 auto 提交，即文生视频。
+// HappyWan 与 MAGI-2 的差异在于分辨率档位、音轨字段名，以及纯图片参考时
+// 必须显式声明 generation_type=reference。
 var apimartVideoModels = map[string]apimartVideoModelSpec{
 	"magi-2": {
-		upstreamResolution: "1080p",
-		platformResolution: "1080P",
-		generateAudio:      true,
-		nsfwCheck:          false,
-		referenceMode:      true,
+		resolutions:   map[string]string{"1080P": "1080p"},
+		audioField:    "generate_audio",
+		audio:         true,
+		nsfwCheck:     false,
+		seed:          &apimartSeedRandom,
+		referenceMode: true,
+	},
+	"happywan": {
+		resolutions:             apimartHappyWanResolutions,
+		audioField:              "audio",
+		audio:                   true,
+		nsfwCheck:               false,
+		watermark:               &apimartWatermarkOff,
+		referenceMode:           true,
+		generationTypeReference: true,
+		allowAdaptive:           true,
+	},
+	"happywan-prime": {
+		resolutions:             apimartHappyWanResolutions,
+		audioField:              "audio",
+		audio:                   true,
+		nsfwCheck:               false,
+		watermark:               &apimartWatermarkOff,
+		referenceMode:           true,
+		generationTypeReference: true,
+		allowAdaptive:           true,
 	},
 }
 
@@ -539,42 +591,75 @@ func apimartVideoSpecFor(vendorModelID string) (apimartVideoModelSpec, bool) {
 	return spec, ok
 }
 
-// buildAPIMartVideoRequest 把平台字段翻译成 MAGI-2 的线上请求体。
+// supportedResolutions 返回规格开放的平台分辨率档位（排序后用于错误提示）。
+func (s apimartVideoModelSpec) supportedResolutions() []string {
+	out := make([]string, 0, len(s.resolutions))
+	for resolution := range s.resolutions {
+		out = append(out, resolution)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// buildAPIMartVideoRequest 把平台字段翻译成 APIMart 视频请求体。
 //
-// 所有带默认值的上游字段都显式写入（resolution / generate_audio / nsfw_check /
-// seed / omni_reference_task_type），避免上游改默认值后平台行为漂移。
-// 参考素材数组为空时不写入：它表示「没有该输入」，不是一个有默认值的参数。
+// 所有带默认值的上游字段都显式写入（resolution / 音轨 / nsfw_check /
+// omni_reference_task_type，以及模型要求的 watermark / seed），避免上游改默认值后
+// 平台行为漂移。参考素材数组为空时不写入：它表示「没有该输入」，不是一个有默认值的参数。
 func buildAPIMartVideoRequest(req VideoGenerateRequest) (map[string]interface{}, error) {
 	spec, ok := apimartVideoSpecFor(req.VendorModelID)
 	if !ok {
 		return nil, fmt.Errorf("供应商模型 %s 未配置 APIMart 视频规格", strings.TrimSpace(req.VendorModelID))
 	}
-	if !strings.EqualFold(strings.TrimSpace(req.Resolution), spec.platformResolution) {
-		return nil, fmt.Errorf("resolution 只支持 %s", spec.platformResolution)
+
+	platformResolution := strings.ToUpper(strings.TrimSpace(req.Resolution))
+	upstreamResolution, ok := spec.resolutions[platformResolution]
+	if !ok {
+		return nil, fmt.Errorf("resolution 只支持 %s", strings.Join(spec.supportedResolutions(), "、"))
 	}
 
 	ratio := strings.TrimSpace(req.Ratio)
-	// 参考生视频没有可跟随的首帧，adaptive 在上游没有确定语义，平台不开放。
-	if ratio == "" || strings.EqualFold(ratio, "adaptive") {
-		return nil, fmt.Errorf("ratio 必须是固定比例，不支持 adaptive")
+	if ratio == "" {
+		return nil, fmt.Errorf("ratio 不能为空")
+	}
+	// 参考生视频没有可跟随的首帧，adaptive 在上游没有确定语义，MAGI-2 不开放；
+	// HappyWan 由上游根据素材决定，因此按模型规格放行。
+	if strings.EqualFold(ratio, "adaptive") {
+		if !spec.allowAdaptive {
+			return nil, fmt.Errorf("ratio 不支持 adaptive")
+		}
+		ratio = "adaptive"
 	}
 
 	body := map[string]interface{}{
 		"model":                    req.VendorModelID,
 		"prompt":                   req.Prompt,
 		"duration":                 req.Duration,
-		"resolution":               spec.upstreamResolution,
+		"resolution":               upstreamResolution,
 		"aspect_ratio":             ratio,
-		"generate_audio":           spec.generateAudio,
 		"nsfw_check":               spec.nsfwCheck,
-		"seed":                     -1,
 		"omni_reference_task_type": "auto",
+	}
+	if spec.audioField != "" {
+		body[spec.audioField] = spec.audio
+	}
+	if spec.seed != nil {
+		body["seed"] = *spec.seed
+	}
+	if spec.watermark != nil {
+		body["watermark"] = *spec.watermark
 	}
 
 	// 有任意参考素材时固定参考模式：只有图片时，这是让上游把图片当参考图
 	// （而不是首帧）的必要条件；带视频/音频时上游本来也会进入参考模式。
 	if spec.referenceMode && (len(req.ImageURLs) > 0 || len(req.VideoURLs) > 0 || len(req.AudioURLs) > 0) {
 		body["omni_reference_task_type"] = "reference"
+		// HappyWan 的纯图片参考必须显式声明 generation_type，否则上游会
+		// 按首帧处理或返回 400（needs reference inputs）。带视频/音频时
+		// 上游本来就会把图片当参考图，但显式下发不改变语义，也能锁住行为。
+		if spec.generationTypeReference && len(req.ImageURLs) > 0 {
+			body["generation_type"] = "reference"
+		}
 	}
 
 	if len(req.ImageURLs) > 0 {
@@ -590,7 +675,7 @@ func buildAPIMartVideoRequest(req VideoGenerateRequest) (map[string]interface{},
 	return body, nil
 }
 
-// VideoGenerate 调用 APIMart 视频生成 API（MAGI-2）。
+// VideoGenerate 调用 APIMart 视频生成 API（MAGI-2 / HappyWan）。
 //
 // 失败性质与图像提交一致：4xx、业务 code 非 200、请求未发出 → rejected（可退款）；
 // 超时、连接中断、响应读不完整或解析失败、缺少任务 ID → unknown（不得退款）。

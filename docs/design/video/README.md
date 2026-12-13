@@ -78,7 +78,12 @@ Metaso 的请求体使用 `content` 数组。`buildVideoRequest` 按以下顺序
 
 ### 5.2 APIMart
 
-APIMart 使用平铺字段。`buildAPIMartVideoRequest` 把平台字段翻译为 `prompt`、`duration`、`aspect_ratio`、`image_urls`、`video_urls`、`audio_urls`，并显式写死 `resolution=1080p`、`generate_audio=true`、`nsfw_check=false`、`seed=-1`；带参考素材时固定 `omni_reference_task_type=reference`。所有带默认值的上游字段都由代码显式下发，不依赖上游默认行为。详见 [magi-2.md](magi-2.md)。
+APIMart 使用平铺字段。`buildAPIMartVideoRequest` 按供应商模型 ID 选择规格，把平台字段翻译为 `prompt`、`duration`、`aspect_ratio`、`image_urls`、`video_urls`、`audio_urls`，并显式写入分辨率、音轨、审核与参考模式：
+
+- MAGI-2：固定 `resolution=1080p`、`generate_audio=true`、`nsfw_check=false`、`seed=-1`，不支持 `adaptive`；
+- HappyWan / HappyWan Prime：`480P/720P/1080P` 原样透传、`audio=true`、`nsfw_check=false`、`watermark=false`，支持 `adaptive`，纯图片参考时显式写 `generation_type=reference`。
+
+两者都在带参考素材时固定 `omni_reference_task_type=reference`，没有素材时为 `auto`（文生视频）。所有带默认值的上游字段都由代码显式下发，不依赖上游默认行为。详见 [magi-2.md](magi-2.md) 与 [happywan.md](happywan.md)。
 
 ## 6 任务状态与对账
 
@@ -127,6 +132,7 @@ Metaso 与 APIMart 提交接口的失败性质如下。
 |---|---|
 | `MiniMax-H3` | [minimax-h3.md](minimax-h3.md) |
 | `MAGI-2` | [magi-2.md](magi-2.md) |
+| `HappyWan` / `HappyWan Prime` | [happywan.md](happywan.md) |
 
 ## 10 新增模型检查清单
 
