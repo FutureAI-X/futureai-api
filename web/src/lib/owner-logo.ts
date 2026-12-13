@@ -8,10 +8,13 @@
 import { normalizeOwner } from './owner'
 
 const OWNER_LOGOS: Record<string, string> = {
+  alibaba: '/logos/alibaba.svg',
   bytedance: '/logos/bytedance.svg',
+  deepseek: '/logos/deepseek.svg',
   minimax: '/logos/minimax.svg',
   moss: '/logos/moss.svg',
   openai: '/logos/openai.svg',
+  sandai: '/logos/sandai.svg',
 }
 
 // ownerLogoUrl 返回该开发者的内置 LOGO 地址；没有内置图标时返回 undefined，
