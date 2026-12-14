@@ -1,4 +1,6 @@
-# HappyWan / HappyWan Prime
+# HappyWan / HappyWan Prime（APIMart）
+
+> 本文描述 APIMart 供应商版；METASO 供应商版见 [HappyWan（Metaso）](metaso-happywan.md)。
 
 ## 1 概览
 

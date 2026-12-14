@@ -67,14 +67,22 @@
 
 ### 5.1 Metaso
 
-Metaso 的请求体使用 `content` 数组。`buildVideoRequest` 按以下顺序组装：
+Metaso 的请求体使用 `content` 数组。`buildVideoRequest` 按供应商模型 ID 选择规格
+（`metasoVideoModels`），把平台字段翻译为上游请求体：
 
 1. `text`：调用方提示词；
 2. `image_url`：`image_ids` 解析后的每个签名 URL，`role=reference_image`；
 3. `video_url`：`video_ids` 解析后的每个签名 URL，`role=reference_video`；
 4. `audio_url`：`audio_ids` 解析后的每个签名 URL，`role=reference_audio`。
 
-`fast_mode` 固定为 `false`，不是公开字段。`model` 使用管理端配置的供应商模型 ID。
+- MiniMax-H3：`fast_mode` 固定为 `false`，不是公开字段；分辨率原样透传；
+- HappyWan（Metaso）：分辨率转小写 `480p/720p/1080p`，比例与时长按规格兜底校验，
+  `fast_mode` 不支持因此完全不下发；显式写入 `aigc_watermark=false`、
+  `model_parameters.generate_audio=true`、`output_format=mp4`、`generate_tail_frame=false`，
+  不发送 `seed`。只开放参考生视频，图片一律为 `reference_image`。
+
+`model` 使用管理端配置的供应商模型 ID；未登记的供应商模型 ID 会被拒绝。
+详见 [minimax-h3.md](minimax-h3.md) 与 [metaso-happywan.md](metaso-happywan.md)。
 
 ### 5.2 APIMart
 
@@ -132,7 +140,8 @@ Metaso 与 APIMart 提交接口的失败性质如下。
 |---|---|
 | `MiniMax-H3` | [minimax-h3.md](minimax-h3.md) |
 | `MAGI-2` | [magi-2.md](magi-2.md) |
-| `HappyWan` / `HappyWan Prime` | [happywan.md](happywan.md) |
+| `HappyWan` / `HappyWan Prime`（APIMart） | [happywan.md](happywan.md) |
+| `HappyWan`（Metaso） | [metaso-happywan.md](metaso-happywan.md) |
 
 ## 10 新增模型检查清单
 

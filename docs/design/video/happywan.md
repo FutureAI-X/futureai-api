@@ -1,5 +1,8 @@
 # APIMart 视频设计（HappyWan / HappyWan Prime）
 
+> 本文描述 APIMart 供应商版实现。METASO 供应商版 HappyWan 见
+> [METASO 视频设计（HappyWan）](metaso-happywan.md)，二者是不同的平台模型，可并存。
+
 ## 1 范围
 
 本文说明平台模型 `HappyWan` 与 `HappyWan Prime` 的内部实现。通用视频链路见

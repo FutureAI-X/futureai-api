@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -47,24 +48,128 @@ type metasoContentItem struct {
 	Role     string            `json:"role,omitempty"`
 }
 
+// metasoModelParameters HappyWan 的扩展控制参数。
+type metasoModelParameters struct {
+	GenerateAudio bool   `json:"generate_audio"`
+	OutputFormat  string `json:"output_format"`
+}
+
 // metasoVideoRequest Metaso 视频生成请求体。
 //
-// 只包含约定的标准字段。fast_mode 固定 false，且不是对外字段：
-// 调用方无法通过请求体把它改成 true。
+// 只包含约定的标准字段。带默认值且需要锁定的上游字段用指针表达：
+// nil 时 omitempty 不会下发，非 nil 时显式下发 false，不依赖上游默认行为。
+// fast_mode 仅 MiniMax-H3 下发，HappyWan 不支持该字段，必须完全省略。
 type metasoVideoRequest struct {
-	Model      string              `json:"model"`
-	Content    []metasoContentItem `json:"content"`
-	Resolution string              `json:"resolution"`
-	Duration   int                 `json:"duration"`
-	Ratio      string              `json:"ratio"`
-	FastMode   bool                `json:"fast_mode"`
+	Model             string                 `json:"model"`
+	Content           []metasoContentItem    `json:"content"`
+	Resolution        string                 `json:"resolution"`
+	Duration          int                    `json:"duration"`
+	Ratio             string                 `json:"ratio"`
+	FastMode          *bool                  `json:"fast_mode,omitempty"`
+	AIGCWatermark     *bool                  `json:"aigc_watermark,omitempty"`
+	ModelParameters   *metasoModelParameters `json:"model_parameters,omitempty"`
+	GenerateTailFrame *bool                  `json:"generate_tail_frame,omitempty"`
+}
+
+// metasoVideoModelSpec 描述一个 Metaso 供应商视频模型的请求差异。
+//
+// 平台模型名是管理端自由配置的对外别名，规格按供应商模型 ID 登记；
+// 未登记的 ID 会 fail-closed 拒绝，防止管理端配错后按错误参数提交。
+type metasoVideoModelSpec struct {
+	// resolutions 平台大写分辨率 → 上游写法；nil 表示原样透传（MiniMax-H3）。
+	resolutions map[string]string
+	// allowedRatios 允许的画面比例集合；nil 表示只做非空透传（MiniMax-H3）。
+	// adaptive 按大小写不敏感识别并归一化为小写。
+	allowedRatios map[string]struct{}
+	// minDuration / maxDuration 为 0 时不做额外校验。
+	minDuration int
+	maxDuration int
+	// sendFastMode 为 true 时下发 fast_mode=false；HappyWan 不支持该字段。
+	sendFastMode bool
+	// lockDefaults 为 true 时显式下发 HappyWan 的默认字段
+	// （aigc_watermark / generate_tail_frame / model_parameters）。
+	lockDefaults bool
+}
+
+// metasoVideoModels 供应商模型 ID → Metaso 视频规格。
+var metasoVideoModels = map[string]metasoVideoModelSpec{
+	"MiniMax-H3": {
+		sendFastMode: true,
+	},
+	"happywan": {
+		resolutions: map[string]string{
+			"480P":  "480p",
+			"720P":  "720p",
+			"1080P": "1080p",
+		},
+		allowedRatios: map[string]struct{}{
+			"21:9": {}, "16:9": {}, "4:3": {}, "1:1": {}, "3:4": {}, "9:16": {},
+			"adaptive": {},
+		},
+		minDuration:  2,
+		maxDuration:  45,
+		sendFastMode: false,
+		lockDefaults: true,
+	},
+}
+
+// supportedResolutions 返回规格开放的平台分辨率档位（排序后用于错误提示）。
+func (s metasoVideoModelSpec) supportedResolutions() []string {
+	out := make([]string, 0, len(s.resolutions))
+	for resolution := range s.resolutions {
+		out = append(out, resolution)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// supportedRatios 返回规格允许的画幅（排序后用于错误提示）。
+func (s metasoVideoModelSpec) supportedRatios() []string {
+	out := make([]string, 0, len(s.allowedRatios))
+	for ratio := range s.allowedRatios {
+		out = append(out, ratio)
+	}
+	sort.Strings(out)
+	return out
 }
 
 // buildVideoRequest 把平台字段翻译成 Metaso 的线上请求体。
 //
 // 平台侧是 prompt + 三个 URL 数组；这里按 Metaso 的 content 格式组装：
 // text → images → videos → audios，并按数组类型补默认 role。
-func buildVideoRequest(req VideoGenerateRequest) metasoVideoRequest {
+// 参数兜底校验失败时返回错误，VideoGenerate 会把请求判定为 rejected，
+// 不发出上游请求。
+func buildVideoRequest(req VideoGenerateRequest) (metasoVideoRequest, error) {
+	vendorModelID := strings.TrimSpace(req.VendorModelID)
+	spec, ok := metasoVideoModels[vendorModelID]
+	if !ok {
+		return metasoVideoRequest{}, fmt.Errorf("供应商模型 %s 未配置 Metaso 视频规格", vendorModelID)
+	}
+
+	resolution := strings.TrimSpace(req.Resolution)
+	if spec.resolutions != nil {
+		upstream, ok := spec.resolutions[strings.ToUpper(resolution)]
+		if !ok {
+			return metasoVideoRequest{}, fmt.Errorf("resolution 只支持 %s", strings.Join(spec.supportedResolutions(), "、"))
+		}
+		resolution = upstream
+	}
+
+	ratio := strings.TrimSpace(req.Ratio)
+	if spec.allowedRatios != nil {
+		if strings.EqualFold(ratio, "adaptive") {
+			ratio = "adaptive"
+		}
+		if _, ok := spec.allowedRatios[ratio]; !ok {
+			return metasoVideoRequest{}, fmt.Errorf("ratio 只支持 %s", strings.Join(spec.supportedRatios(), "、"))
+		}
+	}
+
+	if spec.minDuration > 0 && (req.Duration < spec.minDuration || req.Duration > spec.maxDuration) {
+		return metasoVideoRequest{}, fmt.Errorf("duration 必须在 %d-%d 秒之间",
+			spec.minDuration, spec.maxDuration)
+	}
+
 	content := make([]metasoContentItem, 0, 1+len(req.ImageURLs)+len(req.VideoURLs)+len(req.AudioURLs))
 
 	content = append(content, metasoContentItem{
@@ -93,14 +198,28 @@ func buildVideoRequest(req VideoGenerateRequest) metasoVideoRequest {
 		})
 	}
 
-	return metasoVideoRequest{
-		Model:      req.VendorModelID,
+	out := metasoVideoRequest{
+		Model:      vendorModelID,
 		Content:    content,
-		Resolution: req.Resolution,
+		Resolution: resolution,
 		Duration:   req.Duration,
-		Ratio:      req.Ratio,
-		FastMode:   false,
+		Ratio:      ratio,
 	}
+	if spec.sendFastMode {
+		fastMode := false
+		out.FastMode = &fastMode
+	}
+	if spec.lockDefaults {
+		watermark := false
+		tailFrame := false
+		out.AIGCWatermark = &watermark
+		out.GenerateTailFrame = &tailFrame
+		out.ModelParameters = &metasoModelParameters{
+			GenerateAudio: true,
+			OutputFormat:  "mp4",
+		}
+	}
+	return out, nil
 }
 
 // metasoSubmitResponse 生成接口的成功响应
@@ -133,7 +252,13 @@ func (m *metaso) VideoGenerate(ctx context.Context, req VideoGenerateRequest) Vi
 	failRejected := VideoGenerateResponse{Code: "fail", FailureKind: FailureRejected}
 	failUnknown := VideoGenerateResponse{Code: "fail", FailureKind: FailureUnknown}
 
-	bodyBytes, err := json.Marshal(buildVideoRequest(req))
+	body, err := buildVideoRequest(req)
+	if err != nil {
+		// 参数不合法，请求尚未发出
+		common.SysErrorf("[Metaso] 视频请求参数无效: %v", err)
+		return failRejected
+	}
+	bodyBytes, err := json.Marshal(body)
 	if err != nil {
 		// 本地序列化失败，请求尚未发出
 		common.SysErrorf("[Metaso] 请求体序列化失败: %v", err)

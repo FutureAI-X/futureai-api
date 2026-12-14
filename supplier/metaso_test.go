@@ -101,7 +101,11 @@ func TestBuildVideoRequestUsesVendorModelIDAndFixedFastMode(t *testing.T) {
 	req.Model = "caller-facing-name"
 	req.VendorModelID = "MiniMax-H3"
 
-	data, err := json.Marshal(buildVideoRequest(req))
+	bodyReq, err := buildVideoRequest(req)
+	if err != nil {
+		t.Fatalf("构造请求体失败: %v", err)
+	}
+	data, err := json.Marshal(bodyReq)
 	if err != nil {
 		t.Fatalf("序列化失败: %v", err)
 	}
@@ -170,6 +174,148 @@ func TestBuildVideoRequestUsesVendorModelIDAndFixedFastMode(t *testing.T) {
 	}
 }
 
+// HappyWan 按供应商模型 ID 命中规格：分辨率转小写、不下发 fast_mode、
+// 显式写入默认字段，且不发送 seed。
+func TestBuildHappyWanVideoRequest(t *testing.T) {
+	cases := []struct {
+		platform string
+		upstream string
+	}{
+		{"480P", "480p"},
+		{"720P", "720p"},
+		{"1080P", "1080p"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.platform, func(t *testing.T) {
+			req := validVideoRequest()
+			req.Model = "caller-facing-name"
+			req.VendorModelID = "happywan"
+			req.Resolution = tc.platform
+
+			bodyReq, err := buildVideoRequest(req)
+			if err != nil {
+				t.Fatalf("构造请求体失败: %v", err)
+			}
+			data, err := json.Marshal(bodyReq)
+			if err != nil {
+				t.Fatalf("序列化失败: %v", err)
+			}
+
+			var body map[string]interface{}
+			if err := json.Unmarshal(data, &body); err != nil {
+				t.Fatalf("反序列化失败: %v", err)
+			}
+
+			if body["model"] != "happywan" {
+				t.Errorf("model = %v, want happywan", body["model"])
+			}
+			if body["resolution"] != tc.upstream {
+				t.Errorf("resolution = %v, want %s", body["resolution"], tc.upstream)
+			}
+			if body["duration"] != float64(5) || body["ratio"] != "adaptive" {
+				t.Errorf("标准字段未原样写入: %v", body)
+			}
+
+			allowed := map[string]bool{
+				"model": true, "content": true, "resolution": true,
+				"duration": true, "ratio": true, "aigc_watermark": true,
+				"model_parameters": true, "generate_tail_frame": true,
+			}
+			for key := range body {
+				if !allowed[key] {
+					t.Errorf("请求体出现非约定字段 %q", key)
+				}
+			}
+			if _, ok := body["fast_mode"]; ok {
+				t.Error("HappyWan 不支持 fast_mode，请求体不应出现该字段")
+			}
+			if _, ok := body["seed"]; ok {
+				t.Error("请求体不应出现 seed")
+			}
+			if body["aigc_watermark"] != false {
+				t.Errorf("aigc_watermark = %v, want false", body["aigc_watermark"])
+			}
+			if body["generate_tail_frame"] != false {
+				t.Errorf("generate_tail_frame = %v, want false", body["generate_tail_frame"])
+			}
+
+			params, ok := body["model_parameters"].(map[string]interface{})
+			if !ok {
+				t.Fatalf("model_parameters = %v, want object", body["model_parameters"])
+			}
+			if params["generate_audio"] != true {
+				t.Errorf("generate_audio = %v, want true", params["generate_audio"])
+			}
+			if params["output_format"] != "mp4" {
+				t.Errorf("output_format = %v, want mp4", params["output_format"])
+			}
+			if len(params) != 2 {
+				t.Errorf("model_parameters 只应包含 generate_audio 与 output_format: %v", params)
+			}
+
+			content, ok := body["content"].([]interface{})
+			if !ok || len(content) != 4 {
+				t.Fatalf("content = %v, want 4 项（text + image + video + audio）", body["content"])
+			}
+			roles := []string{"", "reference_image", "reference_video", "reference_audio"}
+			for i, role := range roles {
+				item, _ := content[i].(map[string]interface{})
+				if role != "" && item["role"] != role {
+					t.Errorf("content[%d].role = %v, want %s", i, item["role"], role)
+				}
+			}
+		})
+	}
+}
+
+func TestBuildHappyWanVideoRequestRejectsInvalidParams(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(*VideoGenerateRequest)
+	}{
+		{"未登记的供应商模型 ID", func(r *VideoGenerateRequest) { r.VendorModelID = "happywan-metaso" }},
+		{"不支持的分辨率", func(r *VideoGenerateRequest) { r.Resolution = "4K" }},
+		{"不支持的比例", func(r *VideoGenerateRequest) { r.Ratio = "2:1" }},
+		{"时长小于 2", func(r *VideoGenerateRequest) { r.Duration = 1 }},
+		{"时长大于 45", func(r *VideoGenerateRequest) { r.Duration = 46 }},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := validVideoRequest()
+			req.VendorModelID = "happywan"
+			tc.mutate(&req)
+
+			if _, err := buildVideoRequest(req); err == nil {
+				t.Fatal("应当返回错误，实际通过")
+			}
+		})
+	}
+}
+
+// 供应商侧参数兜底失败必须在上游请求发出前判定为 rejected。
+func TestMetasoVideoGenerateRejectsInvalidHappyWanBeforeRequest(t *testing.T) {
+	called := false
+	m, cleanup := newTestMetaso(t, func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	})
+	defer cleanup()
+
+	req := validVideoRequest()
+	req.VendorModelID = "happywan"
+	req.Resolution = "4K"
+
+	resp := m.VideoGenerate(context.Background(), req)
+
+	if resp.Code != "fail" || resp.FailureKind != FailureRejected {
+		t.Errorf("code=%q kind=%q, want fail/%s", resp.Code, resp.FailureKind, FailureRejected)
+	}
+	if called {
+		t.Error("参数兜底失败不应发出上游请求")
+	}
+}
+
 // ── 提交接口 ──
 
 func newTestMetaso(t *testing.T, handler http.HandlerFunc) (*metaso, func()) {
@@ -226,6 +372,38 @@ func TestMetasoVideoGenerateSendsRequestAndReturnsTaskID(t *testing.T) {
 	}
 	if item, _ := content[0].(map[string]interface{}); item["type"] != "text" {
 		t.Errorf("content[0] = %v, want text", content[0])
+	}
+}
+
+func TestMetasoVideoGenerateHappyWanSendsVendorBody(t *testing.T) {
+	var received map[string]interface{}
+
+	m, cleanup := newTestMetaso(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&received); err != nil {
+			t.Errorf("解析上游收到的请求体失败: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"task_id":"2130563439135961088"}`)
+	})
+	defer cleanup()
+
+	req := validVideoRequest()
+	req.Model = "HappyWan-Metaso"
+	req.VendorModelID = "happywan"
+	req.Resolution = "720P"
+
+	resp := m.VideoGenerate(context.Background(), req)
+	if resp.Code != "success" {
+		t.Fatalf("resp.Code = %q, want success (kind=%q)", resp.Code, resp.FailureKind)
+	}
+	if received["model"] != "happywan" {
+		t.Errorf("上游收到的 model = %v, want happywan", received["model"])
+	}
+	if received["resolution"] != "720p" {
+		t.Errorf("上游收到的 resolution = %v, want 720p", received["resolution"])
+	}
+	if _, ok := received["fast_mode"]; ok {
+		t.Error("上游请求不应包含 fast_mode")
 	}
 }
 
