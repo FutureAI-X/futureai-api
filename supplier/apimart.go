@@ -522,6 +522,10 @@ type apimartVideoModelSpec struct {
 	watermark *bool
 	seed      *int
 
+	// omniReferenceTaskType 为 true 时显式下发 omni_reference_task_type
+	// （无素材为 auto，参考模式为 reference）。该字段并非所有 APIMart 模型
+	// 都接受（Kling 文档中没有），因此按模型登记，不统一发送。
+	omniReferenceTaskType bool
 	// referenceMode 为 true 时，带参考素材的请求固定按参考模式提交；
 	// 没有参考素材时保持 auto（文生视频）。
 	referenceMode bool
@@ -532,6 +536,13 @@ type apimartVideoModelSpec struct {
 	// allowAdaptive 为 true 时开放 aspect_ratio=adaptive。
 	// 参考生视频没有可跟随的首帧，MAGI-2 不开放；HappyWan 由上游根据素材决定。
 	allowAdaptive bool
+
+	// firstLastFrame 为 true 时，图片按首帧/尾帧处理：第 1 张首帧、第 2 张尾帧，
+	// 最多 2 张，且不接受视频/音频参考。为 false 时图片是参考图。
+	firstLastFrame bool
+	// aspectRatioTextOnly 为 true 时，aspect_ratio 仅文生视频可用：带图片的
+	// 请求不发送该字段，输出画幅跟随首帧（Kling V4.5 Preview）。
+	aspectRatioTextOnly bool
 }
 
 // apimartSeedRandom 固定随机种子，供需要显式下发 seed 的视频模型引用。
@@ -554,14 +565,19 @@ var apimartHappyWanResolutions = map[string]string{
 // 不做首帧/尾帧；没有参考素材时按 auto 提交，即文生视频。
 // HappyWan 与 MAGI-2 的差异在于分辨率档位、音轨字段名，以及纯图片参考时
 // 必须显式声明 generation_type=reference。
+// Kling V4.5 Preview 只开放首帧/尾帧图生视频：图片最多 2 张，按顺序是首帧、
+// 尾帧；不支持参考视频与参考音频。上游 aspect_ratio 仅文生视频可用，
+// 带图片时不发送。上游没有音轨开关（输出始终带音轨），也没有 seed / watermark
+// 与 omni_reference_task_type 字段，这些字段一律不发送。
 var apimartVideoModels = map[string]apimartVideoModelSpec{
 	"magi-2": {
-		resolutions:   map[string]string{"1080P": "1080p"},
-		audioField:    "generate_audio",
-		audio:         true,
-		nsfwCheck:     false,
-		seed:          &apimartSeedRandom,
-		referenceMode: true,
+		resolutions:           map[string]string{"1080P": "1080p"},
+		audioField:            "generate_audio",
+		audio:                 true,
+		nsfwCheck:             false,
+		seed:                  &apimartSeedRandom,
+		omniReferenceTaskType: true,
+		referenceMode:         true,
 	},
 	"happywan": {
 		resolutions:             apimartHappyWanResolutions,
@@ -569,6 +585,7 @@ var apimartVideoModels = map[string]apimartVideoModelSpec{
 		audio:                   true,
 		nsfwCheck:               false,
 		watermark:               &apimartWatermarkOff,
+		omniReferenceTaskType:   true,
 		referenceMode:           true,
 		generationTypeReference: true,
 		allowAdaptive:           true,
@@ -579,9 +596,16 @@ var apimartVideoModels = map[string]apimartVideoModelSpec{
 		audio:                   true,
 		nsfwCheck:               false,
 		watermark:               &apimartWatermarkOff,
+		omniReferenceTaskType:   true,
 		referenceMode:           true,
 		generationTypeReference: true,
 		allowAdaptive:           true,
+	},
+	"kling-v4.5-preview": {
+		resolutions:         map[string]string{"480P": "480p", "1080P": "1080p"},
+		nsfwCheck:           false,
+		firstLastFrame:      true,
+		aspectRatioTextOnly: true,
 	},
 }
 
@@ -604,8 +628,9 @@ func (s apimartVideoModelSpec) supportedResolutions() []string {
 // buildAPIMartVideoRequest 把平台字段翻译成 APIMart 视频请求体。
 //
 // 所有带默认值的上游字段都显式写入（resolution / 音轨 / nsfw_check /
-// omni_reference_task_type，以及模型要求的 watermark / seed），避免上游改默认值后
-// 平台行为漂移。参考素材数组为空时不写入：它表示「没有该输入」，不是一个有默认值的参数。
+// 模型接受的 omni_reference_task_type，以及模型要求的 watermark / seed），
+// 避免上游改默认值后平台行为漂移。参考素材数组为空时不写入：它表示
+// 「没有该输入」，不是一个有默认值的参数。
 func buildAPIMartVideoRequest(req VideoGenerateRequest) (map[string]interface{}, error) {
 	spec, ok := apimartVideoSpecFor(req.VendorModelID)
 	if !ok {
@@ -631,14 +656,31 @@ func buildAPIMartVideoRequest(req VideoGenerateRequest) (map[string]interface{},
 		ratio = "adaptive"
 	}
 
+	// 首帧/尾帧模型的兜底校验：param_spec 已清空不支持的媒体并限制张数，
+	// 这里再拦一次，防止管理端配错后把不可用请求发到上游。
+	if spec.firstLastFrame {
+		if len(req.VideoURLs) > 0 || len(req.AudioURLs) > 0 {
+			return nil, fmt.Errorf("模型不支持视频或音频参考")
+		}
+		if len(req.ImageURLs) > 2 {
+			return nil, fmt.Errorf("image_urls 最多 2 张")
+		}
+	}
+
 	body := map[string]interface{}{
-		"model":                    req.VendorModelID,
-		"prompt":                   req.Prompt,
-		"duration":                 req.Duration,
-		"resolution":               upstreamResolution,
-		"aspect_ratio":             ratio,
-		"nsfw_check":               spec.nsfwCheck,
-		"omni_reference_task_type": "auto",
+		"model":      req.VendorModelID,
+		"prompt":     req.Prompt,
+		"duration":   req.Duration,
+		"resolution": upstreamResolution,
+		"nsfw_check": spec.nsfwCheck,
+	}
+	// aspect_ratio 仅文生视频可用：带图片时上游会忽略或拒绝该字段，
+	// 输出画幅跟随首帧，因此不发送。
+	if !(spec.aspectRatioTextOnly && len(req.ImageURLs) > 0) {
+		body["aspect_ratio"] = ratio
+	}
+	if spec.omniReferenceTaskType {
+		body["omni_reference_task_type"] = "auto"
 	}
 	if spec.audioField != "" {
 		body[spec.audioField] = spec.audio
@@ -675,7 +717,7 @@ func buildAPIMartVideoRequest(req VideoGenerateRequest) (map[string]interface{},
 	return body, nil
 }
 
-// VideoGenerate 调用 APIMart 视频生成 API（MAGI-2 / HappyWan）。
+// VideoGenerate 调用 APIMart 视频生成 API（MAGI-2 / HappyWan / Kling V4.5 Preview）。
 //
 // 失败性质与图像提交一致：4xx、业务 code 非 200、请求未发出 → rejected（可退款）；
 // 超时、连接中断、响应读不完整或解析失败、缺少任务 ID → unknown（不得退款）。

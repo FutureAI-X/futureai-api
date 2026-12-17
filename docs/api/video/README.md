@@ -127,5 +127,6 @@
 | `MAGI-2` | [magi-2.md](magi-2.md) |
 | `HappyWan` / `HappyWan Prime`（APIMart） | [happywan.md](happywan.md) |
 | `HappyWan`（Metaso） | [metaso-happywan.md](metaso-happywan.md) |
+| `Kling-V4.5-Preview`（APIMart） | [kling-v4.5-preview.md](kling-v4.5-preview.md) |
 
 模型以管理端实际配置为准。

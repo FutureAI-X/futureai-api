@@ -1329,6 +1329,217 @@ func TestAPIMartHappyWanVideoGenerateSendsAudioField(t *testing.T) {
 	}
 }
 
+// ── APIMart 视频（Kling V4.5 Preview）──
+
+func testKlingVideoReq() VideoGenerateRequest {
+	return VideoGenerateRequest{
+		Model:         "Kling-V4.5-Preview",
+		Prompt:        "一只橘猫走过洒满阳光的木地板，侧面跟拍",
+		Duration:      10,
+		Resolution:    "1080P",
+		Ratio:         "16:9",
+		VendorModelID: "kling-v4.5-preview",
+	}
+}
+
+// 文生视频：只写 model/prompt/duration/resolution/aspect_ratio/nsfw_check。
+// 上游文档没有音轨开关、seed、watermark 与 omni_reference_task_type，一律不发。
+func TestBuildKlingVideoRequestTextToVideo(t *testing.T) {
+	req := testKlingVideoReq()
+
+	body, err := buildAPIMartVideoRequest(req)
+	if err != nil {
+		t.Fatalf("buildAPIMartVideoRequest() error = %v", err)
+	}
+
+	wants := map[string]interface{}{
+		"model":        "kling-v4.5-preview",
+		"prompt":       req.Prompt,
+		"duration":     10,
+		"resolution":   "1080p", // 上游文档使用小写
+		"aspect_ratio": "16:9",
+		"nsfw_check":   false,
+	}
+	for k, want := range wants {
+		if got := body[k]; got != want {
+			t.Errorf("%s = %v, want %v（请求体=%v）", k, got, want, body)
+		}
+	}
+
+	for _, key := range []string{
+		"omni_reference_task_type", "generate_audio", "audio",
+		"seed", "watermark", "generation_type",
+		"image_urls", "video_urls", "audio_urls",
+	} {
+		if _, ok := body[key]; ok {
+			t.Errorf("Kling 不应发送 %s: %v", key, body)
+		}
+	}
+	if len(body) != len(wants) {
+		t.Errorf("请求体字段数 = %d, want %d（存在未预期字段）: %v", len(body), len(wants), body)
+	}
+}
+
+func TestBuildKlingVideoRequestResolutions(t *testing.T) {
+	for platform, want := range map[string]string{"480P": "480p", "1080P": "1080p"} {
+		t.Run(platform, func(t *testing.T) {
+			req := testKlingVideoReq()
+			req.Resolution = platform
+
+			body, err := buildAPIMartVideoRequest(req)
+			if err != nil {
+				t.Fatalf("buildAPIMartVideoRequest() error = %v", err)
+			}
+			if got := body["resolution"]; got != want {
+				t.Errorf("resolution = %v, want %v", got, want)
+			}
+		})
+	}
+
+	// 控制器已把分辨率归一化为大写；供应商侧再兜底一次。
+	req := testKlingVideoReq()
+	req.Resolution = "480p"
+	body, err := buildAPIMartVideoRequest(req)
+	if err != nil {
+		t.Fatalf("小写分辨率应被接受: %v", err)
+	}
+	if got := body["resolution"]; got != "480p" {
+		t.Errorf("resolution = %v, want 480p", got)
+	}
+
+	for _, unsupported := range []string{"720P", "2K"} {
+		req := testKlingVideoReq()
+		req.Resolution = unsupported
+		if _, err := buildAPIMartVideoRequest(req); err == nil {
+			t.Errorf("Kling 不支持 %s，应该返回错误", unsupported)
+		}
+	}
+}
+
+// 图生视频：image_urls 顺序即首帧、尾帧；带图片时不下发 aspect_ratio。
+func TestBuildKlingVideoRequestFrames(t *testing.T) {
+	tests := []struct {
+		name    string
+		images  []string
+		wantImg []string
+	}{
+		{"首帧", []string{"https://first.png"}, []string{"https://first.png"}},
+		{"首帧加尾帧", []string{"https://first.png", "https://last.png"}, []string{"https://first.png", "https://last.png"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := testKlingVideoReq()
+			req.Ratio = "16:9" // 平台仍必填，但带图片时不发给上游
+			req.ImageURLs = tt.images
+
+			body, err := buildAPIMartVideoRequest(req)
+			if err != nil {
+				t.Fatalf("buildAPIMartVideoRequest() error = %v", err)
+			}
+			if _, ok := body["aspect_ratio"]; ok {
+				t.Errorf("带图片时不应发送 aspect_ratio: %v", body)
+			}
+			got, ok := body["image_urls"].([]string)
+			if !ok || len(got) != len(tt.wantImg) {
+				t.Fatalf("image_urls = %#v, want %#v", body["image_urls"], tt.wantImg)
+			}
+			for i := range tt.wantImg {
+				if got[i] != tt.wantImg[i] {
+					t.Errorf("image_urls[%d] = %q, want %q", i, got[i], tt.wantImg[i])
+				}
+			}
+		})
+	}
+}
+
+func TestBuildKlingVideoRequestRejectsInvalidInput(t *testing.T) {
+	tests := []struct {
+		name   string
+		mutate func(*VideoGenerateRequest)
+	}{
+		{"未登记的供应商模型 ID", func(r *VideoGenerateRequest) { r.VendorModelID = "kling-v5" }},
+		{"不支持的 resolution", func(r *VideoGenerateRequest) { r.Resolution = "720P" }},
+		{"adaptive 不开放", func(r *VideoGenerateRequest) { r.Ratio = "adaptive" }},
+		{"空 ratio", func(r *VideoGenerateRequest) { r.Ratio = "  " }},
+		{"图片超过 2 张", func(r *VideoGenerateRequest) {
+			r.ImageURLs = []string{"https://a.png", "https://b.png", "https://c.png"}
+		}},
+		{"不接受参考视频", func(r *VideoGenerateRequest) { r.VideoURLs = []string{"https://a.mp4"} }},
+		{"不接受参考音频", func(r *VideoGenerateRequest) { r.AudioURLs = []string{"https://a.mp3"} }},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := testKlingVideoReq()
+			tt.mutate(&req)
+			if _, err := buildAPIMartVideoRequest(req); err == nil {
+				t.Fatal("buildAPIMartVideoRequest() error = nil, want error")
+			}
+		})
+	}
+}
+
+// 端到端锁住 Kling 的线上字段：路径、鉴权头、固定字段与首尾帧数组。
+func TestAPIMartKlingVideoGenerateSendsFrames(t *testing.T) {
+	var received map[string]interface{}
+	var gotPath, gotAuth string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotAuth = r.Header.Get("Authorization")
+		if err := json.NewDecoder(r.Body).Decode(&received); err != nil {
+			t.Errorf("解析上游收到的请求体失败: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"code":200,"data":[{"status":"submitted","task_id":"task_kl"}]}`)
+	}))
+	defer srv.Close()
+
+	common.SetOutboundClientForTest(srv.Client())
+	defer common.SetOutboundClientForTest(nil)
+
+	a := &apimart{cfg: Config{BaseURL: srv.URL, APIKey: "test-key"}}
+	req := testKlingVideoReq()
+	req.ImageURLs = []string{"https://first.png", "https://last.png"}
+
+	resp := a.VideoGenerate(context.Background(), req)
+
+	if resp.Code != "success" {
+		t.Fatalf("Code = %q, want success (kind %q)", resp.Code, resp.FailureKind)
+	}
+	if resp.Data["taskId"] != "task_kl" {
+		t.Errorf("taskId = %v, want task_kl", resp.Data["taskId"])
+	}
+	if resp.Data["kind"] != ResultKindVideo {
+		t.Errorf("kind = %v, want %q", resp.Data["kind"], ResultKindVideo)
+	}
+	if gotPath != "/v1/videos/generations" {
+		t.Errorf("请求路径 = %q, want /v1/videos/generations", gotPath)
+	}
+	if gotAuth != "Bearer test-key" {
+		t.Errorf("Authorization = %q, want Bearer test-key", gotAuth)
+	}
+	if got := received["model"]; got != "kling-v4.5-preview" {
+		t.Errorf("上游收到的 model = %v, want kling-v4.5-preview", got)
+	}
+	if got := received["resolution"]; got != "1080p" {
+		t.Errorf("上游收到的 resolution = %v, want 1080p", got)
+	}
+	if got := received["nsfw_check"]; got != false {
+		t.Errorf("上游收到的 nsfw_check = %v, want false", got)
+	}
+	if _, ok := received["aspect_ratio"]; ok {
+		t.Errorf("带图片时不应发送 aspect_ratio: %v", received)
+	}
+	if _, ok := received["omni_reference_task_type"]; ok {
+		t.Errorf("Kling 不应发送 omni_reference_task_type: %v", received)
+	}
+	imgs, ok := received["image_urls"].([]interface{})
+	if !ok || len(imgs) != 2 || imgs[0] != "https://first.png" || imgs[1] != "https://last.png" {
+		t.Errorf("上游收到的 image_urls = %#v, want [first, last]", received["image_urls"])
+	}
+}
+
 // videos[].url 可能是数组也可能是字符串；两种形态都要能取到成片地址。
 func TestVideoTaskQueryCompletedURLShapes(t *testing.T) {
 	tests := []struct {

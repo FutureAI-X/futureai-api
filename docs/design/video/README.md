@@ -89,9 +89,10 @@ Metaso 的请求体使用 `content` 数组。`buildVideoRequest` 按供应商模
 APIMart 使用平铺字段。`buildAPIMartVideoRequest` 按供应商模型 ID 选择规格，把平台字段翻译为 `prompt`、`duration`、`aspect_ratio`、`image_urls`、`video_urls`、`audio_urls`，并显式写入分辨率、音轨、审核与参考模式：
 
 - MAGI-2：固定 `resolution=1080p`、`generate_audio=true`、`nsfw_check=false`、`seed=-1`，不支持 `adaptive`；
-- HappyWan / HappyWan Prime：`480P/720P/1080P` 原样透传、`audio=true`、`nsfw_check=false`、`watermark=false`，支持 `adaptive`，纯图片参考时显式写 `generation_type=reference`。
+- HappyWan / HappyWan Prime：`480P/720P/1080P` 原样透传、`audio=true`、`nsfw_check=false`、`watermark=false`，支持 `adaptive`，纯图片参考时显式写 `generation_type=reference`；
+- Kling V4.5 Preview：`480P/1080P` 转小写 `480p/1080p`，图片最多 2 张按顺序作为首帧/尾帧，带图片时不发送 `aspect_ratio`，不支持 `adaptive`、参考视频与参考音频；不发送 `omni_reference_task_type`、音轨开关、`seed` 与 `watermark`。
 
-两者都在带参考素材时固定 `omni_reference_task_type=reference`，没有素材时为 `auto`（文生视频）。所有带默认值的上游字段都由代码显式下发，不依赖上游默认行为。详见 [magi-2.md](magi-2.md) 与 [happywan.md](happywan.md)。
+MAGI-2 与 HappyWan 在带参考素材时固定 `omni_reference_task_type=reference`，没有素材时为 `auto`（文生视频）；该字段按模型规格决定是否下发，Kling 不发送。所有带默认值的上游字段都由代码显式下发，不依赖上游默认行为。详见 [magi-2.md](magi-2.md)、[happywan.md](happywan.md) 与 [kling-v4.5-preview.md](kling-v4.5-preview.md)。
 
 ## 6 任务状态与对账
 
@@ -142,6 +143,7 @@ Metaso 与 APIMart 提交接口的失败性质如下。
 | `MAGI-2` | [magi-2.md](magi-2.md) |
 | `HappyWan` / `HappyWan Prime`（APIMart） | [happywan.md](happywan.md) |
 | `HappyWan`（Metaso） | [metaso-happywan.md](metaso-happywan.md) |
+| `Kling-V4.5-Preview`（APIMart） | [kling-v4.5-preview.md](kling-v4.5-preview.md) |
 
 ## 10 新增模型检查清单
 
