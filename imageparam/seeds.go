@@ -16,17 +16,18 @@ var seedFS embed.FS
 // param_spec 为空时写入，避免覆盖管理端的修改。
 func SeedSpecs() map[string]string {
 	files := map[string]string{
-		"gpt-image-2":                 "seeds/gpt-image-2.json",
-		"gpt-image-2-ext":             "seeds/gpt-image-2.json",
-		"gpt-image-2.5-flare-ext":     "seeds/gpt-image-2.5-ext.json",
-		"gpt-image-2.5-sunburst-ext":  "seeds/gpt-image-2.5-ext.json",
-		"gpt-image-2.6-flare-ext":     "seeds/gpt-image-2.6-ext.json",
-		"gpt-image-2.6-sunburst-ext":  "seeds/gpt-image-2.6-ext.json",
-		"moss-image-base-1.0":         "seeds/moss-image.json",
-		"moss-image-sft-1.0":          "seeds/moss-image.json",
-		"seedream-5-5":                "seeds/seedream-5-5.json",
-		"MiniMax-H3-Image":            "seeds/minimax-h3-image.json",
-		"MiniMax-H3-Image-Highspeed":  "seeds/minimax-h3-image.json",
+		"gpt-image-2":                "seeds/gpt-image-2.json",
+		"gpt-image-2-ext":            "seeds/gpt-image-2.json",
+		"gpt-image-2.5-flare-ext":    "seeds/gpt-image-2.5-ext.json",
+		"gpt-image-2.5-sunburst-ext": "seeds/gpt-image-2.5-ext.json",
+		"gpt-image-2.6-flare-ext":    "seeds/gpt-image-2.6-ext.json",
+		"gpt-image-2.6-sunburst-ext": "seeds/gpt-image-2.6-ext.json",
+		"moss-image-base-1.0":        "seeds/moss-image.json",
+		"moss-image-sft-1.0":         "seeds/moss-image.json",
+		"seedream-5-5":               "seeds/seedream-5-5.json",
+		"MiniMax-H3-Image":           "seeds/minimax-h3-image.json",
+		"MiniMax-H3-Image-Highspeed": "seeds/minimax-h3-image.json",
+		"midjourney":                 "seeds/midjourney.json",
 	}
 
 	out := make(map[string]string, len(files))

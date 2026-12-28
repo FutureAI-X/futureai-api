@@ -412,7 +412,7 @@ func runTTSSubmit(taskID string, userID int, s supplier.TTSSupplier, req supplie
 		"size_bytes":   written,
 		"format":       "wav",
 	})
-	if err := model.UpdateTaskCompleted(taskID, string(query), file.FileID); err != nil {
+	if err := model.UpdateTaskCompleted(taskID, string(query), []string{file.FileID}); err != nil {
 		common.SysErrorf("[TTS] 更新任务完成状态失败: taskID=%s, err=%v", taskID, err)
 		return
 	}

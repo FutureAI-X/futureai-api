@@ -26,7 +26,7 @@ const RULE_TYPE_OPTIONS = [
 
 // 可参与参数组合计费的标准请求字段，与后端 supplier.CreditParamNames() 保持一致。
 // 之外的名字永远匹配不上（计费只认标准字段），后端保存时也会拒绝。
-const CREDIT_PARAM_NAMES = ['model', 'prompt', 'size', 'resolution']
+const CREDIT_PARAM_NAMES = ['model', 'prompt', 'size', 'resolution', 'speed']
 
 // 后端 model.DefaultTokenBillingConfig 的默认值，供管理端一键填入。
 // H3 的供应商适配器会自己估算 token，这里通常只需要保留默认值；

@@ -761,6 +761,7 @@ func addTableComments() error {
 
 		// tasks 新增列
 		`COMMENT ON COLUMN tasks.file_id IS '成图在 files 表中的文件ID，空表示未落库'`,
+		`COMMENT ON COLUMN tasks.result_file_ids IS '多结果任务的成图文件ID数组（与上游顺序一致，空串表示该张转存失败）'`,
 		`COMMENT ON COLUMN tasks.preauth_credits IS 'per_token 提交时预扣积分'`,
 		`COMMENT ON COLUMN tasks.settled_credits IS 'per_token 按实际 usage 结算的积分'`,
 		`COMMENT ON COLUMN tasks.credits_settled IS 'per_token 是否已完成结算'`,

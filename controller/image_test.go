@@ -55,17 +55,17 @@ func TestImageGenerateRequestParsesStandardFieldsAndIgnoresOthers(t *testing.T) 
 	}
 
 	params := req.CreditParams()
-	if len(params) != 4 {
+	if len(params) != 5 {
 		t.Errorf("参与计费的字段集不符: %v", params)
 	}
 	for _, name := range []string{"n", "seed", "version", "vendor_model_id", "aspect_ratio"} {
 		if _, ok := params[name]; ok {
-			t.Errorf("非标准字段 %s 不该参与计费", name)
+			t.Errorf("非标准字段/非计费字段 %s 不该参与计费", name)
 		}
 	}
-	// quality / output_format / complexity 是请求字段，但不是计费维度：
-	// 单张价格只由 version × resolution 决定。
-	for _, name := range []string{"quality", "output_format", "complexity"} {
+	// quality / output_format / complexity 是请求字段，但不是计费维度；
+	// version 是 Midjourney 的请求字段，计费只按 speed。
+	for _, name := range []string{"quality", "output_format", "complexity", "version"} {
 		if _, ok := params[name]; ok {
 			t.Errorf("可选参数 %s 不该参与计费", name)
 		}
@@ -86,10 +86,13 @@ func TestClearUnsupportedImageParams(t *testing.T) {
 	}
 
 	req := supplier.ImageGenerateRequest{
+		Size:         "1024x1024",
 		Resolution:   "2K",
 		Quality:      "high",
 		OutputFormat: "webp",
 		Complexity:   "low",
+		Version:      "8.2",
+		Speed:        "fast",
 	}
 
 	clearUnsupportedImageParams(&req, spec)
@@ -97,9 +100,14 @@ func TestClearUnsupportedImageParams(t *testing.T) {
 	if req.Quality != "high" {
 		t.Errorf("规格声明的 quality 被误清空: %q", req.Quality)
 	}
-	if req.Resolution != "" || req.OutputFormat != "" || req.Complexity != "" {
-		t.Errorf("规格未声明的字段未清空: resolution=%q output_format=%q complexity=%q",
-			req.Resolution, req.OutputFormat, req.Complexity)
+	// size 不在清理列表中：Midjourney 的供应商层本来就不发送 size，
+	// 而清理它会改变历史自定义规格（未声明 size）的旧模型行为。
+	if req.Size != "1024x1024" {
+		t.Errorf("size 被意外清空: %q", req.Size)
+	}
+	if req.Resolution != "" || req.OutputFormat != "" || req.Complexity != "" || req.Version != "" || req.Speed != "" {
+		t.Errorf("规格未声明的字段未清空: resolution=%q output_format=%q version=%q speed=%q",
+			req.Resolution, req.OutputFormat, req.Version, req.Speed)
 	}
 }
 

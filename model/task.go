@@ -3,6 +3,7 @@ package model
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -123,6 +124,10 @@ type Task struct {
 	// 转存失败时为空（尽力而为），原始上游 URL 仍保存在 QueryResponse 的 data.url 中。
 	FileID string `json:"file_id,omitempty" gorm:"size:64;not null;default:''"`
 
+	// ResultFileIDs 多结果任务（Midjourney 一次 4 张）的成图文件 ID 数组，
+	// 与上游结果顺序一致；转存失败的槽位为空串。单结果任务为空，回退到 FileID。
+	ResultFileIDs JSONText `json:"result_file_ids,omitempty" gorm:"type:jsonb"`
+
 	// IdempotencyKey 调用方通过 Idempotency-Key 请求头提供的去重键。
 	// 用指针而非字符串：Postgres 的唯一索引把 NULL 视为互不相等，
 	// 因此绝大多数没有带这个头的请求不会互相冲突。
@@ -236,12 +241,59 @@ func GetTaskByTaskID(taskID string) (*Task, error) {
 	return &task, nil
 }
 
-// UpdateTaskCompleted 将任务置为 completed，并记录成图的 file_id。
+// ResultFileIDList 返回任务的结果文件 ID 列表。
+// 多结果任务读 ResultFileIDs（可能含空槽位）；旧单结果任务回退到 FileID。
+func (t *Task) ResultFileIDList() []string {
+	if t == nil {
+		return nil
+	}
+	if raw := strings.TrimSpace(string(t.ResultFileIDs)); raw != "" {
+		var ids []string
+		if err := json.Unmarshal([]byte(raw), &ids); err == nil && len(ids) > 0 {
+			return ids
+		}
+	}
+	if id := strings.TrimSpace(t.FileID); id != "" {
+		return []string{id}
+	}
+	return nil
+}
+
+// resultFileIDUpdates 把结果文件 ID 数组转换成任务完成时要写入的列。
+// file_id 始终写第一个非空 ID（向下兼容单结果读取方）；
+// 多个结果时额外写 result_file_ids（保留空槽位以对齐上游图片顺序）。
+func resultFileIDUpdates(fileIDs []string) map[string]interface{} {
+	updates := map[string]interface{}{}
+	first := ""
+	hasAny := false
+	for _, id := range fileIDs {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		hasAny = true
+		if first == "" {
+			first = id
+		}
+	}
+	if len(fileIDs) > 1 && hasAny {
+		encoded, err := json.Marshal(fileIDs)
+		if err == nil {
+			updates["result_file_ids"] = JSONText(encoded)
+		}
+	}
+	if first != "" {
+		updates["file_id"] = first
+	}
+	return updates
+}
+
+// UpdateTaskCompleted 将任务置为 completed，并记录成图的 file_id（多结果写数组）。
 //
-// fileID 为空表示转存失败：任务仍按完成处理（尽力而为），
-// 原始上游 URL 保留在 query_response 的 data.url 中。
+// fileIDs 为空或含空串表示转存失败：任务仍按完成处理（尽力而为），
+// 原始上游 URL 保留在 query_response 的 data.url / data.urls 中。
 // 与 UpdateTaskStatus 一样带终态守卫，避免并发对账重复改写。
-func UpdateTaskCompleted(taskID string, queryResponse string, fileID string) error {
+func UpdateTaskCompleted(taskID string, queryResponse string, fileIDs []string) error {
 	updates := map[string]interface{}{
 		"status":        StatusCompleted,
 		"error_code":    "",
@@ -250,8 +302,8 @@ func UpdateTaskCompleted(taskID string, queryResponse string, fileID string) err
 	if queryResponse != "" {
 		updates["query_response"] = queryResponse
 	}
-	if fileID != "" {
-		updates["file_id"] = fileID
+	for k, v := range resultFileIDUpdates(fileIDs) {
+		updates[k] = v
 	}
 	return DB.Model(&Task{}).
 		Where("task_id = ? AND status NOT IN ?", taskID, terminalStatuses).

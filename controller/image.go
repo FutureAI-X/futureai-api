@@ -103,11 +103,13 @@ func ImageGenerate(c *gin.Context) {
 
 	// 平台统一使用大写分辨率档位；旧接口对大小写不敏感。
 	req.Resolution = strings.ToUpper(strings.TrimSpace(req.Resolution))
-	// quality / output_format / complexity 的枚举值上游不区分大小写，
+	// quality / output_format / complexity / version / speed 的枚举值上游不区分大小写，
 	// 平台统一转小写，与 param_spec 中的 options 保持一致。
 	req.Quality = strings.ToLower(strings.TrimSpace(req.Quality))
 	req.OutputFormat = strings.ToLower(strings.TrimSpace(req.OutputFormat))
 	req.Complexity = strings.ToLower(strings.TrimSpace(req.Complexity))
+	req.Version = strings.ToLower(strings.TrimSpace(req.Version))
+	req.Speed = strings.ToLower(strings.TrimSpace(req.Speed))
 	values := imageparam.Values{
 		"prompt":        req.Prompt,
 		"size":          req.Size,
@@ -115,6 +117,8 @@ func ImageGenerate(c *gin.Context) {
 		"quality":       req.Quality,
 		"output_format": req.OutputFormat,
 		"complexity":    req.Complexity,
+		"version":       req.Version,
+		"speed":         req.Speed,
 		"image_ids":     req.ImageIDs,
 		"image_urls":    req.ImageURLs,
 	}
@@ -128,6 +132,8 @@ func ImageGenerate(c *gin.Context) {
 	req.Quality = stringValue(values["quality"])
 	req.OutputFormat = stringValue(values["output_format"])
 	req.Complexity = stringValue(values["complexity"])
+	req.Version = stringValue(values["version"])
+	req.Speed = stringValue(values["speed"])
 	if paramErr := spec.Validate(values); paramErr != nil {
 		writeParamError(c, paramErr)
 		return
@@ -700,6 +706,8 @@ func clearUnsupportedImageParams(req *supplier.ImageGenerateRequest, spec *image
 		{"quality", &req.Quality},
 		{"output_format", &req.OutputFormat},
 		{"complexity", &req.Complexity},
+		{"version", &req.Version},
+		{"speed", &req.Speed},
 	}
 	for _, field := range fields {
 		if !spec.HasPath(field.path) {
@@ -1155,20 +1163,27 @@ func GetTask(c *gin.Context) {
 
 	// 优先返回存储桶签名地址，客户端直连对象存储下载；
 	// 签名失败或记录不支持时回落到应用代理地址，保证旧行为仍可用。
-	if signedURL, expiresAt, ok := signedResultFileURL(c.Request.Context(), task.FileID); ok {
+	fileIDs := task.ResultFileIDList()
+	if len(fileIDs) > 1 {
+		data = applyResultFileURLs(c.Request.Context(), data, fileIDs)
+	} else if signedURL, expiresAt, ok := signedResultFileURL(c.Request.Context(), task.FileID); ok {
 		data = applyResultFileURL(data, signedURL, expiresAt)
 	} else {
 		data = applyPublicFileURL(data, task.FileID)
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	payload := gin.H{
 		"taskId":  task.TaskID,
 		"status":  model.StatusCompleted,
 		"kind":    kind,
 		"file_id": task.FileID,
 		"data":    data,
 		"error":   nil,
-	})
+	}
+	if len(fileIDs) > 1 {
+		payload["file_ids"] = fileIDs
+	}
+	c.JSON(http.StatusOK, payload)
 }
 
 // videoTaskDataMap 从视频任务的 query_response 中提取对外可见的最小结果。
@@ -1264,6 +1279,57 @@ func applyPublicFileURL(data map[string]interface{}, fileID string) map[string]i
 		data["url"] = publicURL
 	}
 
+	return data
+}
+
+// applyResultFileURLs 为多结果任务填充签名地址数组（Midjourney 一次 4 张）。
+//
+// 每个槽位独立处理：有 file_id 时优先存储桶签名地址，签名不可用回落到公开读取代理；
+// 转存失败（file_id 为空）的槽位回落到 query_response 中对应的上游原始地址。
+// data.url 仍为第 1 个地址（向下兼容），url_expires_at 取所有签名里最早的失效时间。
+func applyResultFileURLs(ctx context.Context, data map[string]interface{}, fileIDs []string) map[string]interface{} {
+	if data == nil {
+		data = map[string]interface{}{}
+	}
+	vendorURLs := resultURLsFromData(data)
+	resolved := make([]string, len(fileIDs))
+	var earliest time.Time
+	hasSigned := false
+
+	for i, fileID := range fileIDs {
+		fileID = strings.TrimSpace(fileID)
+		if fileID != "" {
+			if signedURL, expiresAt, ok := signedResultFileURL(ctx, fileID); ok {
+				resolved[i] = signedURL
+				hasSigned = true
+				if earliest.IsZero() || expiresAt.Before(earliest) {
+					earliest = expiresAt
+				}
+				continue
+			}
+			if publicURL := publicFileURL(fileID); publicURL != "" {
+				resolved[i] = publicURL
+				continue
+			}
+		}
+		if i < len(vendorURLs) {
+			resolved[i] = vendorURLs[i]
+		}
+	}
+
+	if len(vendorURLs) > 0 {
+		data["urls_vendor"] = vendorURLs
+		data["url_vendor"] = vendorURLs[0]
+	}
+	data["urls"] = resolved
+	if len(resolved) > 0 {
+		data["url"] = resolved[0]
+	}
+	if hasSigned {
+		data["url_expires_at"] = earliest.UTC().Format(time.RFC3339)
+	} else {
+		delete(data, "url_expires_at")
+	}
 	return data
 }
 
@@ -1723,6 +1789,75 @@ func persistCompletedAsset(taskID string, userID int, kind string, data map[stri
 	return file.FileID, nil
 }
 
+// resultURLsFromData 按顺序取出上游结果地址：优先 urls 数组（多结果），
+// 没有时回退到单结果 url 字段。
+func resultURLsFromData(data map[string]interface{}) []string {
+	if raw, ok := data["urls"]; ok {
+		switch v := raw.(type) {
+		case []string:
+			if len(v) > 0 {
+				return v
+			}
+		case []interface{}:
+			out := make([]string, 0, len(v))
+			for _, item := range v {
+				if s, ok := item.(string); ok {
+					out = append(out, s)
+				}
+			}
+			if len(out) > 0 {
+				return out
+			}
+		}
+	}
+	if u, ok := data["url"].(string); ok && strings.TrimSpace(u) != "" {
+		return []string{strings.TrimSpace(u)}
+	}
+	return nil
+}
+
+// persistCompletedAssets 转存上游结果，返回与结果顺序对齐的 file_id 数组。
+//
+// 单结果（含视频）沿用 persistCompletedAsset 的单资产路径；
+// 多结果（Midjourney 一次 4 张）逐张转存，单张失败只记录并保留空槽位，
+// 调用方会在查询响应中让该槽位回落到上游原始地址。
+func persistCompletedAssets(taskID string, userID int, kind string, data map[string]interface{}) ([]string, error) {
+	urls := resultURLsFromData(data)
+	if len(urls) == 0 {
+		return nil, nil
+	}
+	if kind == supplier.ResultKindVideo || len(urls) == 1 {
+		fileID, err := persistCompletedAsset(taskID, userID, kind, data)
+		if err != nil {
+			return nil, err
+		}
+		if fileID == "" {
+			return nil, nil
+		}
+		return []string{fileID}, nil
+	}
+
+	fileIDs := make([]string, len(urls))
+	var firstErr error
+	for i, rawURL := range urls {
+		rawURL = strings.TrimSpace(rawURL)
+		if rawURL == "" {
+			continue
+		}
+		file, err := filestore.Default().PersistURLForUser(context.Background(), rawURL, userID)
+		if err != nil {
+			common.SysErrorf("[Reconcile] 结果第 %d 张转存失败: taskID=%s, err=%v", i, taskID, err)
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
+		}
+		fileIDs[i] = file.FileID
+		common.SysLogf("[Reconcile] 结果第 %d 张已转存: taskID=%s, fileID=%s", i, taskID, file.FileID)
+	}
+	return fileIDs, firstErr
+}
+
 // failureReasonText 把供应商归一化的失败原因转成用户可见的错误码与文案。
 // ok 为 false 时调用方使用默认文案。
 //
@@ -1784,19 +1919,19 @@ func pollOnce(task model.Task, creds *vendorCredentialCache) {
 		// 图片结果转存是尽力而为：失败只记日志，任务照常完成。
 		// 视频默认不转存；供应商显式声明 PersistResult 时转存（APIMart）。
 		// SkipResultPersist 的供应商（MiniMax H3）直接返回上游 URL。
-		fileID := ""
+		var fileIDs []string
 		shouldPersist := !result.SkipResultPersist &&
 			(result.Kind != supplier.ResultKindVideo || result.PersistResult)
 		if shouldPersist {
 			var persistErr error
-			fileID, persistErr = persistCompletedAsset(task.TaskID, task.UserID, result.Kind, result.Data)
+			fileIDs, persistErr = persistCompletedAssets(task.TaskID, task.UserID, result.Kind, result.Data)
 			// 要求结果资产必须可下载的供应商（MOSS）先重试两次：
 			// CDN 瞬时抖动不该直接变成一次退款。404 这类确定性失败重试也无妨，
 			// 最多多花约 3 秒。
 			if result.RequireResultFetch && errors.Is(persistErr, filestore.ErrSourceUnavailable) {
 				for attempt := 1; attempt <= 2 && errors.Is(persistErr, filestore.ErrSourceUnavailable); attempt++ {
 					time.Sleep(time.Duration(attempt) * time.Second)
-					fileID, persistErr = persistCompletedAsset(task.TaskID, task.UserID, result.Kind, result.Data)
+					fileIDs, persistErr = persistCompletedAssets(task.TaskID, task.UserID, result.Kind, result.Data)
 				}
 			}
 			if persistErr != nil {
@@ -1822,14 +1957,14 @@ func pollOnce(task model.Task, creds *vendorCredentialCache) {
 			// 快照损坏属于内部异常：不能按 0 结算（那会把预扣全退），
 			// 保留预扣完成并打人工对账标记。
 			common.SysErrorf("[Reconcile] [MANUAL_RECONCILE] 计费快照无效，保留预扣完成: taskID=%s, err=%v", task.TaskID, snapErr)
-			if err := model.CompleteTaskWithPreauth(task.TaskID, string(dataJSON), fileID); err != nil {
+			if err := model.CompleteTaskWithPreauth(task.TaskID, string(dataJSON), fileIDs); err != nil {
 				common.SysErrorf("[Reconcile] 更新任务状态失败: taskID=%s, err=%v", task.TaskID, err)
 			}
 		case hasSnapshot:
 			if result.Usage == nil || result.Usage.IsZero() {
 				// 上游成功但没有 usage：保留预扣，避免把整笔预扣退掉。
 				common.SysErrorf("[Reconcile] [TOKEN_USAGE_MISSING] 上游未返回 usage，保留预扣完成: taskID=%s", task.TaskID)
-				if err := model.CompleteTaskWithPreauth(task.TaskID, string(dataJSON), fileID); err != nil {
+				if err := model.CompleteTaskWithPreauth(task.TaskID, string(dataJSON), fileIDs); err != nil {
 					common.SysErrorf("[Reconcile] 更新任务状态失败: taskID=%s, err=%v", task.TaskID, err)
 				}
 				break
@@ -1844,17 +1979,17 @@ func pollOnce(task model.Task, creds *vendorCredentialCache) {
 				snapshot.EstimatedUsage.TextInputTokens, snapshot.EstimatedUsage.ImageInputTokens, snapshot.EstimatedUsage.ImageOutputTokens,
 				usage.TextInputTokens, usage.ImageInputTokens, usage.ImageOutputTokens,
 				snapshot.PreauthCredits, snapshot.CreditsFor(usage))
-			if err := model.CompleteTaskWithTokenSettlement(task.TaskID, string(dataJSON), fileID, usage, snapshot); err != nil {
+			if err := model.CompleteTaskWithTokenSettlement(task.TaskID, string(dataJSON), fileIDs, usage, snapshot); err != nil {
 				common.SysErrorf("[Reconcile] Token 结算失败，下轮重试: taskID=%s, err=%v", task.TaskID, err)
 			} else {
-				common.SysLogf("[Reconcile] 任务完成并按实际 token 结算: taskID=%s, fileID=%s, credits=%.3f",
-					task.TaskID, fileID, snapshot.CreditsFor(usage))
+				common.SysLogf("[Reconcile] 任务完成并按实际 token 结算: taskID=%s, fileIDs=%v, credits=%.3f",
+					task.TaskID, fileIDs, snapshot.CreditsFor(usage))
 			}
 		default:
-			if err := model.UpdateTaskCompleted(task.TaskID, string(dataJSON), fileID); err != nil {
+			if err := model.UpdateTaskCompleted(task.TaskID, string(dataJSON), fileIDs); err != nil {
 				common.SysErrorf("[Reconcile] 更新任务状态失败: taskID=%s, err=%v", task.TaskID, err)
 			} else {
-				common.SysLogf("[Reconcile] 任务完成: taskID=%s, fileID=%s", task.TaskID, fileID)
+				common.SysLogf("[Reconcile] 任务完成: taskID=%s, fileIDs=%v", task.TaskID, fileIDs)
 			}
 		}
 

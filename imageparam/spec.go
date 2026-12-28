@@ -43,13 +43,13 @@ type Spec struct {
 
 // Param 是单个参数的定义。
 type Param struct {
-	Key     string `json:"key"`
-	Path    string `json:"path,omitempty"`
-	Widget  string `json:"widget"`
-	Label   string `json:"label,omitempty"`
-	Hint    string `json:"hint,omitempty"`
-	Group   string `json:"group,omitempty"`
-	Required bool  `json:"required,omitempty"`
+	Key      string `json:"key"`
+	Path     string `json:"path,omitempty"`
+	Widget   string `json:"widget"`
+	Label    string `json:"label,omitempty"`
+	Hint     string `json:"hint,omitempty"`
+	Group    string `json:"group,omitempty"`
+	Required bool   `json:"required,omitempty"`
 
 	// Default 只支持字面量。动态值对象在 ValidateSpec 中被拒绝。
 	Default json.RawMessage `json:"default,omitempty"`
@@ -130,11 +130,11 @@ func (o *Option) UnmarshalJSON(data []byte) error {
 
 // PixelRule 是像素尺寸约束。字段为 0 表示不限制。
 type PixelRule struct {
-	Step      int        `json:"step,omitempty"`
-	MinSide   int        `json:"min_side,omitempty"`
-	MaxSide   int        `json:"max_side,omitempty"`
-	MinPixels int        `json:"min_pixels,omitempty"`
-	MaxPixels int        `json:"max_pixels,omitempty"`
+	Step      int         `json:"step,omitempty"`
+	MinSide   int         `json:"min_side,omitempty"`
+	MaxSide   int         `json:"max_side,omitempty"`
+	MinPixels int         `json:"min_pixels,omitempty"`
+	MaxPixels int         `json:"max_pixels,omitempty"`
 	Aspect    *AspectRule `json:"aspect,omitempty"`
 }
 
@@ -175,6 +175,8 @@ var (
 		"quality":       true,
 		"output_format": true,
 		"complexity":    true,
+		"version":       true,
+		"speed":         true,
 		"image_ids":     true,
 		"image_urls":    true,
 	}
@@ -185,6 +187,8 @@ var (
 		"quality":       true,
 		"output_format": true,
 		"complexity":    true,
+		"version":       true,
+		"speed":         true,
 	}
 	allowedGroups = map[string]bool{
 		"basic":     true,
@@ -284,7 +288,7 @@ func (s *Spec) ValidateSpec() error {
 			}
 		case "segmented":
 			if !allowedSegmentedPaths[p.Path] {
-				return fmt.Errorf("参数 %s: segmented 的 path 只能是 resolution / quality / output_format / complexity", p.Key)
+				return fmt.Errorf("参数 %s: segmented 的 path 只能是 resolution / quality / output_format / complexity / version / speed", p.Key)
 			}
 		case "ratio_size", "pixel_size":
 			if p.Path != "size" {

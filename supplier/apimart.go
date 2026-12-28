@@ -267,8 +267,122 @@ func applyImageVersion(body map[string]interface{}, requestedModel string) {
 	common.SysLogf("[APIMart] 根据模型 %s 补全 version=%s", requestedModel, spec.version)
 }
 
+// ── APIMart Midjourney ──
+
+// apimartMidjourneyModels 供应商模型 ID → Midjourney 规格。
+//
+// Midjourney 接口请求体没有 model 字段，因此按供应商模型 ID 登记规格
+// （与视频模型一致）：管理端把供应商模型 ID 配成这里的 key 即走 MJ 分支。
+// 上游按版本与速度计费，平台只把速度作为计费维度，版本不影响价格。
+var apimartMidjourneyModels = map[string]struct{}{
+	"midjourney": {},
+}
+
+// apimartMidjourneyVersions Midjourney 版本选项，原样写入上游 version 字段。
+// Niji 直接作为版本值（如 "niji 8"），不额外下发 niji 布尔字段。
+var apimartMidjourneyVersions = []string{
+	"5.1", "5.2", "6.1", "7", "8.1", "8.2",
+	"niji 6", "niji 7", "niji 8",
+}
+
+// apimartMidjourneySpeeds 速度选项。上游默认 relax；fast 为可选加速档。
+// 不开放 turbo：v8 / v8.1 / v8.2 / Niji 8 的上游会把 turbo 归一化为 fast 执行和计费。
+var apimartMidjourneySpeeds = []string{"relax", "fast"}
+
+// apimartMidjourneyMaxReferenceImages 垫图上限。
+// 上游文档未给出明确上限，Midjourney 原生支持的图片提示数量有限，取保守值 5。
+const apimartMidjourneyMaxReferenceImages = 5
+
+// apimartMidjourneyFlagPattern 平台管控的 Midjourney 原生参数。
+//
+// 版本、速度与重复次数由平台字段控制：prompt 里再写 --v / --niji / --fast /
+// --relax / --turbo / --repeat 会绕过平台校验与计费口径（repeat 还会放大上游成本），
+// 因此在扣费前直接拒绝。其余参数（--ar、--s、--cref 等）放行，由上游校验。
+var apimartMidjourneyFlagPattern = regexp.MustCompile(
+	`(?i)(^|\s)--(version|v|niji|fast|relax|turbo|repeat)(\s|$|=)`)
+
+// apimartMidjourneySpecFor 按供应商模型 ID 判断是否为 Midjourney 模型。
+func apimartMidjourneySpecFor(vendorModelID string) (struct{}, bool) {
+	_, ok := apimartMidjourneyModels[strings.ToLower(strings.TrimSpace(vendorModelID))]
+	return struct{}{}, ok
+}
+
+// normalizeMidjourneyVersion 归一化版本值（去空白转小写），与选项列表一致。
+func normalizeMidjourneyVersion(raw string) string {
+	return strings.ToLower(strings.TrimSpace(raw))
+}
+
+// normalizeMidjourneySpeed 归一化速度值（去空白转小写）。
+func normalizeMidjourneySpeed(raw string) string {
+	return strings.ToLower(strings.TrimSpace(raw))
+}
+
+// validateAPIMartMidjourneyRequest 校验 Midjourney 请求。
+// size / resolution 不属于 MJ 平台字段：比例由用户写在 prompt 的 --ar 中，平台不解析。
+func validateAPIMartMidjourneyRequest(req ImageGenerateRequest) error {
+	if strings.TrimSpace(req.Prompt) == "" {
+		return fmt.Errorf("prompt 不能为空")
+	}
+
+	version := normalizeMidjourneyVersion(req.Version)
+	if version == "" {
+		return fmt.Errorf("version 不能为空，只支持 %s", strings.Join(apimartMidjourneyVersions, "、"))
+	}
+	versionOK := false
+	for _, allowed := range apimartMidjourneyVersions {
+		if version == allowed {
+			versionOK = true
+			break
+		}
+	}
+	if !versionOK {
+		return fmt.Errorf("version 只支持 %s", strings.Join(apimartMidjourneyVersions, "、"))
+	}
+
+	speed := normalizeMidjourneySpeed(req.Speed)
+	if speed == "" {
+		return fmt.Errorf("speed 不能为空，只支持 %s", strings.Join(apimartMidjourneySpeeds, "、"))
+	}
+	speedOK := false
+	for _, allowed := range apimartMidjourneySpeeds {
+		if speed == allowed {
+			speedOK = true
+			break
+		}
+	}
+	if !speedOK {
+		return fmt.Errorf("speed 只支持 %s", strings.Join(apimartMidjourneySpeeds, "、"))
+	}
+
+	if apimartMidjourneyFlagPattern.MatchString(req.Prompt) {
+		return fmt.Errorf("prompt 中不能使用 --v / --niji / --fast / --relax / --turbo / --repeat 参数，版本和速度请通过表单选择")
+	}
+
+	return validateAPIMartReferenceCount(req, apimartMidjourneyMaxReferenceImages)
+}
+
+// buildAPIMartMidjourneyRequest 构造 Midjourney 线上请求体。
+// 不写 model / size / resolution / n：MJ 接口不使用 model 字段，比例由 prompt 的 --ar 决定，
+// 一次 Imagine 固定返回 4 张图，没有 n 参数。
+func buildAPIMartMidjourneyRequest(req ImageGenerateRequest) map[string]interface{} {
+	body := map[string]interface{}{
+		"prompt":     req.Prompt,
+		"version":    normalizeMidjourneyVersion(req.Version),
+		"speed":      normalizeMidjourneySpeed(req.Speed),
+		"nsfw_check": false,
+	}
+	if len(req.ImageURLs) > 0 {
+		body["image_urls"] = req.ImageURLs
+	}
+	return body
+}
+
 // ValidateImageRequest 在扣费前校验平台模型在 APIMart 侧的请求约束。
 func (a *apimart) ValidateImageRequest(req ImageGenerateRequest) error {
+	if _, ok := apimartMidjourneySpecFor(req.VendorModelID); ok {
+		return validateAPIMartMidjourneyRequest(req)
+	}
+
 	if strings.TrimSpace(req.Prompt) == "" {
 		return fmt.Errorf("prompt 不能为空")
 	}
@@ -388,15 +502,27 @@ func buildRequest(req ImageGenerateRequest) map[string]interface{} {
 	return body
 }
 
-// ImageGenerate 调用 APIMart 图像生成 API
+// ImageGenerate 调用 APIMart 图像生成 API。
+// Midjourney 模型走独立的 /v1/midjourney/generations 端点与请求体，
+// 其余模型保持 /v1/images/generations 不变。
 func (a *apimart) ImageGenerate(ctx context.Context, req ImageGenerateRequest) ImageGenerateResponse {
+	if _, ok := apimartMidjourneySpecFor(req.VendorModelID); ok {
+		url := fmt.Sprintf("%s/v1/midjourney/generations", a.cfg.BaseURL)
+		return a.submitImageGeneration(ctx, url, buildAPIMartMidjourneyRequest(req))
+	}
+	url := fmt.Sprintf("%s/v1/images/generations", a.cfg.BaseURL)
+	return a.submitImageGeneration(ctx, url, buildRequest(req))
+}
+
+// submitImageGeneration 把构造好的请求体提交到 APIMart 图像端点并解析 task_id。
+func (a *apimart) submitImageGeneration(ctx context.Context, url string, body map[string]interface{}) ImageGenerateResponse {
 	// 本函数内所有失败都必须明确标注性质：
 	// 请求根本没发出去 → rejected；发出去了但结果读不到 → unknown。
 	// 两者的差别决定了控制器是否退款，判错就是资损。
 	failRejected := ImageGenerateResponse{Code: "fail", FailureKind: FailureRejected}
 	failUnknown := ImageGenerateResponse{Code: "fail", FailureKind: FailureUnknown}
 
-	bodyBytes, err := json.Marshal(buildRequest(req))
+	bodyBytes, err := json.Marshal(body)
 	if err != nil {
 		// 本地序列化失败，请求尚未发出
 		common.SysErrorf("[APIMart] 请求体序列化失败: %v", err)
@@ -404,7 +530,6 @@ func (a *apimart) ImageGenerate(ctx context.Context, req ImageGenerateRequest) I
 	}
 
 	// 构建 HTTP 请求
-	url := fmt.Sprintf("%s/v1/images/generations", a.cfg.BaseURL)
 	common.SysLogf("[APIMart] 发起图像生成请求: POST %s", url)
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(bodyBytes))
@@ -887,6 +1012,20 @@ func apimartFailureReason(raw string) string {
 	return apimartFailureReasons[strings.ToLower(strings.TrimSpace(raw))]
 }
 
+// apimartTaskImageURLs 按顺序收集 images[*].url 中的全部非空地址。
+// Midjourney 返回 4 个地址；普通图像模型返回 1 个。去空白但不去重，保持结果顺序。
+func apimartTaskImageURLs(images []apimartTaskImage) []string {
+	var out []string
+	for _, img := range images {
+		for _, u := range img.URL {
+			if u = strings.TrimSpace(u); u != "" {
+				out = append(out, u)
+			}
+		}
+	}
+	return out
+}
+
 // apimartTaskIDPattern 供应商任务 ID 的合法形态。
 //
 // taskID 来自上游响应且会被直接拼进查询 URL，必须限制字符集：
@@ -1005,8 +1144,15 @@ func (a *apimart) TaskQuery(ctx context.Context, vendorResponse string) TaskQuer
 		result.Data = map[string]interface{}{"url": "", "b64_json": ""}
 		if len(taskData.Result.Images) > 0 {
 			img := taskData.Result.Images[0]
-			if len(img.URL) > 0 {
-				result.Data["url"] = img.URL[0]
+			// Midjourney 一次 Imagine 返回 4 个地址（images[].url 是数组），
+			// 全部收集起来供控制器逐张转存。url 保留第一张以兼容旧调用方。
+			// 只有多结果才写 urls：单结果响应保持原有字段集，旧模型与旧客户端不受影响。
+			urls := apimartTaskImageURLs(taskData.Result.Images)
+			if len(urls) > 0 {
+				result.Data["url"] = urls[0]
+				if len(urls) > 1 {
+					result.Data["urls"] = urls
+				}
 			}
 			result.Data["b64_json"] = img.B64JSON
 		}

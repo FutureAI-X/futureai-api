@@ -148,6 +148,7 @@
 | `gpt-image-2.6-sunburst-ext` | [gpt-image-2.6-sunburst-ext.md](gpt-image-2.6-sunburst-ext.md) |
 | `seedream-5-5` | [seedream-5-5.md](seedream-5-5.md) |
 | `MiniMax-H3-Image` / `MiniMax-H3-Image-Highspeed` | [minimax-h3-image.md](minimax-h3-image.md) |
+| `midjourney` | [midjourney.md](midjourney.md) |
 
 参数规格的字段定义、校验顺序与两端复用方式见 [params/README.md](params/README.md)。该目录描述的是待实现的设计，当前代码仍使用供应商适配层与客户端常量中的硬编码约束。
 

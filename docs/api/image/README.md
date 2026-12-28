@@ -30,6 +30,8 @@ curl -X POST https://futureaiapi.com/v1/images/generations \
 | `quality` | string | 生成质量。仅 `gpt-image-2.6-*` 支持，取值见模型文档；不影响计费 |
 | `output_format` | string | 输出格式。仅 `gpt-image-2.6-*` 支持，当前为 `png` / `jpeg` / `webp` |
 | `complexity` | string | 画面复杂度。仅 `gpt-image-2.6-*` 支持，省略时由上游决定 |
+| `version` | string | Midjourney 版本，仅 Midjourney 模型使用，如 `8.2` / `niji 8`，默认 `8.2` |
+| `speed` | string | Midjourney 速度，仅 Midjourney 模型使用，取值 `relax` / `fast`，默认 `relax`，是 Midjourney 的唯一计费维度 |
 | `image_urls` | string[] | 参考图 URL 数组 |
 | `image_ids` | string[] | 参考图 file_id 数组，由 `/v1/files/upload/complete` 返回 |
 
@@ -183,6 +185,40 @@ MOSS 采用后台提交，提交请求总是先返回 `taskId`。上游失败体
 
 `file_id` 的扩展名跟随实际图片格式。`gpt-image-2.6-*` 的 `output_format` 为 `jpeg` / `webp` 时，`file_id` 分别带 `.jpg` / `.webp` 扩展名，下载时请按实际扩展名保存。
 
+多结果模型（Midjourney 一次生成 4 张）额外返回 `file_ids` 与 `data.urls`，原字段保持兼容：
+
+```json
+{
+  "taskId": "task_...",
+  "status": "completed",
+  "kind": "image",
+  "file_id": "file_0.png",
+  "file_ids": ["file_0.png", "file_1.png", "file_2.png", "file_3.png"],
+  "data": {
+    "url": "https://.../file_0.png?...",
+    "urls": [
+      "https://.../file_0.png?...",
+      "https://.../file_1.png?...",
+      "https://.../file_2.png?...",
+      "https://.../file_3.png?..."
+    ],
+    "url_expires_at": "2026-11-08T12:00:00Z",
+    "url_vendor": "https://upstream.example.com/0.png",
+    "urls_vendor": [
+      "https://upstream.example.com/0.png",
+      "https://upstream.example.com/1.png",
+      "https://upstream.example.com/2.png",
+      "https://upstream.example.com/3.png"
+    ]
+  }
+}
+```
+
+- `data.urls` 与上游结果顺序一致，每个地址独立签名；
+- `data.url`、`data.url_vendor` 始终是第 1 张，兼容只读取单地址的调用方；
+- `data.url_expires_at` 取所有签名地址里最早的失效时间；
+- 某张转存失败时，该位置回落到上游原始地址，其余位置不受影响。
+
 `MiniMax-H3-Image` / `MiniMax-H3-Image-Highspeed` 的成图不转存平台对象存储：`file_id` 为空，`data.url` 直接是上游原始地址，有效期 24 小时；该地址同时也是 `url_vendor`，不会返回 `url_expires_at`。
 
 任务状态与退款规则见 [任务查询](../tasks/get-task.md#2-任务状态)。
@@ -211,7 +247,7 @@ curl -X POST https://futureaiapi.com/v1/images/generations \
 本次总积分 = 基础积分（或命中的参数组合积分）+ 参考图张数 × 每张参考图积分
 ```
 
-基础积分可以为 0，表示免费模型。参数组合条件只能引用 `model`、`prompt`、`size`、`resolution`，且值必须为字符串；匹配前平台会对 `size` 做小写归一化、对 `resolution` 做大写归一化。`quality`、`output_format`、`complexity` 不参与计费。参考图附加计费只在供应商支持参考图时生效。
+基础积分可以为 0，表示免费模型。参数组合条件只能引用 `model`、`prompt`、`size`、`resolution`、`speed`，且值必须为字符串；匹配前平台会对 `size`、`speed` 做小写归一化、对 `resolution` 做大写归一化。`quality`、`output_format`、`complexity`、`version` 不参与计费。Midjourney 按 `speed` 区分价格（`relax` / `fast`），版本不影响价格。参考图附加计费只在供应商支持参考图时生效。
 
 ## 9 模型索引
 
@@ -228,5 +264,6 @@ curl -X POST https://futureaiapi.com/v1/images/generations \
 | `gpt-image-2.6-sunburst-ext` | 支持，最多 16 张 | 比例 + resolution + quality/output_format/complexity | [gpt-image-2.6-sunburst-ext.md](gpt-image-2.6-sunburst-ext.md) |
 | `seedream-5-5` | 支持，最多 10 张 | 比例 + resolution（1K/1.5K/2K） | [seedream-5-5.md](seedream-5-5.md) |
 | `MiniMax-H3-Image` / `MiniMax-H3-Image-Highspeed` | 支持，最多 16 张 | 像素尺寸（不支持 resolution） | [minimax-h3-image.md](minimax-h3-image.md) |
+| `midjourney` | 支持，最多 5 张 | 尺寸比例写在 prompt 的 `--ar` 中，不使用 size 字段 | [midjourney.md](midjourney.md) |
 
 模型以管理端实际配置为准。

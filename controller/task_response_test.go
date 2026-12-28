@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"testing"
 	"time"
 )
@@ -270,5 +271,60 @@ func TestVideoTaskDataPrefersURL(t *testing.T) {
 	}
 	if _, exists := data["error"]; exists {
 		t.Errorf("有 url 时不应再返回 error: %v", data)
+	}
+}
+
+func TestApplyResultFileURLsFallsBackToVendorURLs(t *testing.T) {
+	vendor := []interface{}{
+		"https://vendor/0.png",
+		"https://vendor/1.png",
+		"https://vendor/2.png",
+		"https://vendor/3.png",
+	}
+	data := map[string]interface{}{
+		"url":  "https://vendor/0.png",
+		"urls": vendor,
+	}
+
+	got := applyResultFileURLs(context.Background(), data, []string{"", "", "", ""})
+
+	urls, ok := got["urls"].([]string)
+	if !ok || len(urls) != 4 {
+		t.Fatalf("urls = %#v, want 4 个回落的原始地址", got["urls"])
+	}
+	if got["url"] != "https://vendor/0.png" || urls[3] != "https://vendor/3.png" {
+		t.Errorf("回落地址不符: url=%v urls=%v", got["url"], urls)
+	}
+	if got["url_vendor"] != "https://vendor/0.png" {
+		t.Errorf("url_vendor = %v, want 第一张上游地址", got["url_vendor"])
+	}
+	if _, ok := got["url_expires_at"]; ok {
+		t.Error("没有签名地址时不应写入 url_expires_at")
+	}
+}
+
+func TestResultURLsFromData(t *testing.T) {
+	cases := []struct {
+		name string
+		data map[string]interface{}
+		want []string
+	}{
+		{"urls 字符串数组", map[string]interface{}{"urls": []string{"a", "b"}}, []string{"a", "b"}},
+		{"urls 接口数组（JSON 反序列化形态）", map[string]interface{}{"urls": []interface{}{"a", "b"}}, []string{"a", "b"}},
+		{"仅 url", map[string]interface{}{"url": "a"}, []string{"a"}},
+		{"空数据", map[string]interface{}{}, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := resultURLsFromData(tc.data)
+			if len(got) != len(tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+			for i := range got {
+				if got[i] != tc.want[i] {
+					t.Errorf("got[%d] = %q, want %q", i, got[i], tc.want[i])
+				}
+			}
+		})
 	}
 }

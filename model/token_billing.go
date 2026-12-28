@@ -62,25 +62,25 @@ type TokenBillingConfig struct {
 // 按偏保守的方向取值，宁可在预扣阶段多扣一点，也不要让结算把余额扣穿。
 func DefaultTokenBillingConfig() TokenBillingConfig {
 	return TokenBillingConfig{
-		OutputPixelsPerToken:       1024,
-		ResolutionPixels:           map[string]int64{"1K": 1048576, "2K": 4194304, "4K": 16777216},
-		TextCharsPerToken:          1,
-		TextTokenOverhead:          200,
-		TextEnhancementMultiplier:  3,
-		RefImageTokens:             6000,
-		PreauthMargin:              1.2,
+		OutputPixelsPerToken:      1024,
+		ResolutionPixels:          map[string]int64{"1K": 1048576, "2K": 4194304, "4K": 16777216},
+		TextCharsPerToken:         1,
+		TextTokenOverhead:         200,
+		TextEnhancementMultiplier: 3,
+		RefImageTokens:            6000,
+		PreauthMargin:             1.2,
 	}
 }
 
 // tokenBillingConfigJSON 用于区分「字段省略」与「显式填 0」。
 type tokenBillingConfigJSON struct {
-	OutputPixelsPerToken      *int64            `json:"output_pixels_per_token"`
-	ResolutionPixels          map[string]int64  `json:"resolution_pixels"`
-	TextCharsPerToken         *float64          `json:"text_chars_per_token"`
-	TextTokenOverhead         *int              `json:"text_token_overhead"`
-	TextEnhancementMultiplier *float64          `json:"text_enhancement_multiplier"`
-	RefImageTokens            *int              `json:"ref_image_tokens"`
-	PreauthMargin             *float64          `json:"preauth_margin"`
+	OutputPixelsPerToken      *int64           `json:"output_pixels_per_token"`
+	ResolutionPixels          map[string]int64 `json:"resolution_pixels"`
+	TextCharsPerToken         *float64         `json:"text_chars_per_token"`
+	TextTokenOverhead         *int             `json:"text_token_overhead"`
+	TextEnhancementMultiplier *float64         `json:"text_enhancement_multiplier"`
+	RefImageTokens            *int             `json:"ref_image_tokens"`
+	PreauthMargin             *float64         `json:"preauth_margin"`
 }
 
 // ParseTokenBillingConfig 解析 credit_rules.token_config；空值返回默认配置。
@@ -245,7 +245,7 @@ func ParseTokenBillingSnapshot(raw JSONText) (TokenBillingSnapshot, bool, error)
 //
 // 失败原因（usage 缺失等）由调用方决定：调用方应改用 CompleteTaskWithPreauth，
 // 绝不能把缺失 usage 当成 0 来结算——那会把整笔预扣退给用户。
-func CompleteTaskWithTokenSettlement(taskID, queryResponse, fileID string, usage BillingUsage, snapshot TokenBillingSnapshot) error {
+func CompleteTaskWithTokenSettlement(taskID, queryResponse string, fileIDs []string, usage BillingUsage, snapshot TokenBillingSnapshot) error {
 	return DB.Transaction(func(tx *gorm.DB) error {
 		var task Task
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
@@ -284,21 +284,21 @@ func CompleteTaskWithTokenSettlement(taskID, queryResponse, fileID string, usage
 		}
 
 		updates := map[string]interface{}{
-			"status":                  StatusCompleted,
-			"credits":                 actual,
-			"settled_credits":         actual,
-			"credits_settled":         true,
-			"usage_text_tokens":       usage.TextInputTokens,
-			"usage_image_input_tokens": usage.ImageInputTokens,
+			"status":                    StatusCompleted,
+			"credits":                   actual,
+			"settled_credits":           actual,
+			"credits_settled":           true,
+			"usage_text_tokens":         usage.TextInputTokens,
+			"usage_image_input_tokens":  usage.ImageInputTokens,
 			"usage_image_output_tokens": usage.ImageOutputTokens,
-			"error_code":              "",
-			"error_message":           "",
+			"error_code":                "",
+			"error_message":             "",
 		}
 		if queryResponse != "" {
 			updates["query_response"] = queryResponse
 		}
-		if fileID != "" {
-			updates["file_id"] = fileID
+		for k, v := range resultFileIDUpdates(fileIDs) {
+			updates[k] = v
 		}
 		return tx.Model(&Task{}).Where("task_id = ?", taskID).Updates(updates).Error
 	})
@@ -306,7 +306,7 @@ func CompleteTaskWithTokenSettlement(taskID, queryResponse, fileID string, usage
 
 // CompleteTaskWithPreauth 在上游成功但没有 usage 时完成任务：保留预扣金额，
 // 只标记已结算，避免对账循环重复尝试。usage 缺失属于上游异常，需打日志人工核对。
-func CompleteTaskWithPreauth(taskID, queryResponse, fileID string) error {
+func CompleteTaskWithPreauth(taskID, queryResponse string, fileIDs []string) error {
 	return DB.Transaction(func(tx *gorm.DB) error {
 		var task Task
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
@@ -332,8 +332,8 @@ func CompleteTaskWithPreauth(taskID, queryResponse, fileID string) error {
 		if queryResponse != "" {
 			updates["query_response"] = queryResponse
 		}
-		if fileID != "" {
-			updates["file_id"] = fileID
+		for k, v := range resultFileIDUpdates(fileIDs) {
+			updates[k] = v
 		}
 		return tx.Model(&Task{}).Where("task_id = ?", taskID).Updates(updates).Error
 	})

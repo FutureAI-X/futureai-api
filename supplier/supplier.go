@@ -40,6 +40,12 @@ type ImageGenerateRequest struct {
 	// 供应商适配层不直接消费本字段：发往上游的始终是 ImageURLs。
 	ImageIDs []string `json:"image_ids"`
 
+	// Version / Speed 仅 Midjourney 模型使用。
+	// 版本和速度由平台显式控制，不接受 prompt 里的 --v / --fast 等原生参数，
+	// 确保上游实际执行的版本/速度与平台计费口径一致。
+	Version string `json:"version,omitempty"`
+	Speed   string `json:"speed,omitempty"`
+
 	// VendorModelID 为供应商侧的模型 ID，由 controller 按映射关系填充。
 	// 它不是对外标准字段：json:"-" 既让它进不了快照，
 	// 也保证调用方无法通过请求体把它顶掉。
@@ -94,7 +100,7 @@ func (r *ImageGenerateRequest) ApplyDefaults() {
 
 // creditParamNames 参与参数组合计费的标准字段名。
 // 与 CreditParams 的键保持一致（有测试交叉校验，避免两边漏改）。
-var creditParamNames = []string{"model", "prompt", "size", "resolution"}
+var creditParamNames = []string{"model", "prompt", "size", "resolution", "speed"}
 
 // CreditParamNames 返回可参与参数组合计费的标准字段名（副本，调用方可自由修改）。
 func CreditParamNames() []string {
@@ -119,14 +125,15 @@ func IsCreditParamName(name string) bool {
 // complexity 不影响单价，也不是计费维度，因此同样不参与匹配。
 // 键必须与 creditParamNames 一致。
 //
-// size / resolution 按平台规范做去空白归一化。分辨率统一为大写（1K / 2K / 4K），
-// 与对外接口保持一致；size 统一为小写，避免 1024X1024 与 1024x1024 被当成两个值。
+// size / resolution / speed 按平台规范做去空白归一化。分辨率统一为大写（1K / 2K / 4K），
+// 与对外接口保持一致；size 与 speed 统一为小写，避免大小写差异把同一档位当成两个值。
 func (r ImageGenerateRequest) CreditParams() map[string]string {
 	return map[string]string{
 		"model":      r.Model,
 		"prompt":     r.Prompt,
 		"size":       strings.ToLower(strings.TrimSpace(r.Size)),
 		"resolution": strings.ToUpper(strings.TrimSpace(r.Resolution)),
+		"speed":      strings.ToLower(strings.TrimSpace(r.Speed)),
 	}
 }
 

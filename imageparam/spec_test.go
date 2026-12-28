@@ -423,3 +423,34 @@ func TestParseSpecRejectsUnsupported(t *testing.T) {
 		}
 	}
 }
+
+func TestMidjourneySpecAcceptsVersionAndSpeed(t *testing.T) {
+	raw, err := MustSeedSpec("midjourney")
+	if err != nil {
+		t.Fatalf("Midjourney 种子规格缺失: %v", err)
+	}
+	spec, err := ParseSpec(raw)
+	if err != nil {
+		t.Fatalf("Midjourney 种子规格无效: %v", err)
+	}
+	values := Values{
+		"prompt":     "a cat",
+		"version":    "8.2",
+		"speed":      "relax",
+		"image_ids":  []string{},
+		"image_urls": []string{},
+	}
+	if err := spec.ApplyDefaults(values); err != nil {
+		t.Fatalf("ApplyDefaults: %v", err)
+	}
+	if err := spec.Validate(values); err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	if values["version"] != "8.2" || values["speed"] != "relax" {
+		t.Errorf("默认值不符: version=%v speed=%v", values["version"], values["speed"])
+	}
+	if !spec.HasPath("version") || !spec.HasPath("speed") || spec.HasPath("size") || spec.HasPath("resolution") {
+		t.Errorf("Midjourney 规格路径声明不符: version=%v speed=%v size=%v resolution=%v",
+			spec.HasPath("version"), spec.HasPath("speed"), spec.HasPath("size"), spec.HasPath("resolution"))
+	}
+}

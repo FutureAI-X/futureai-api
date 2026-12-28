@@ -1653,3 +1653,171 @@ func TestNewVideoSupplierRegistersAPIMart(t *testing.T) {
 		t.Fatalf("NewVideoSupplier(apimart) 类型 = %T, want *apimart", s)
 	}
 }
+
+// ── Midjourney ──
+
+func midjourneyReq() ImageGenerateRequest {
+	return ImageGenerateRequest{
+		Model:         "midjourney",
+		Prompt:        "a beautiful sunset --ar 16:9",
+		Version:       "8.2",
+		Speed:         "relax",
+		VendorModelID: "midjourney",
+	}
+}
+
+func TestAPIMartValidateMidjourneyRequest(t *testing.T) {
+	validVersions := []string{"5.1", "5.2", "6.1", "7", "8.1", "8.2", "niji 6", "niji 7", "niji 8"}
+	for _, version := range validVersions {
+		req := midjourneyReq()
+		req.Version = version
+		if err := (&apimart{}).ValidateImageRequest(req); err != nil {
+			t.Errorf("version=%q 应合法: %v", version, err)
+		}
+	}
+
+	urls := func(n int) []string {
+		out := make([]string, n)
+		for i := range out {
+			out[i] = fmt.Sprintf("https://example.com/%d.png", i)
+		}
+		return out
+	}
+
+	cases := []struct {
+		name    string
+		mutate  func(*ImageGenerateRequest)
+		wantErr bool
+	}{
+		{"合法默认参数", func(r *ImageGenerateRequest) {}, false},
+		{"版本大小写不敏感", func(r *ImageGenerateRequest) { r.Version = "Niji 8" }, false},
+		{"速度大小写不敏感", func(r *ImageGenerateRequest) { r.Speed = "FAST" }, false},
+		{"size 与 resolution 不参与 MJ 校验", func(r *ImageGenerateRequest) { r.Size = ""; r.Resolution = "" }, false},
+		{"空 prompt", func(r *ImageGenerateRequest) { r.Prompt = "  " }, true},
+		{"空版本", func(r *ImageGenerateRequest) { r.Version = "" }, true},
+		{"未知版本", func(r *ImageGenerateRequest) { r.Version = "9" }, true},
+		{"空速度", func(r *ImageGenerateRequest) { r.Speed = "" }, true},
+		{"未知速度 turbo", func(r *ImageGenerateRequest) { r.Speed = "turbo" }, true},
+		{"prompt 含 --v", func(r *ImageGenerateRequest) { r.Prompt = "a cat --v 7" }, true},
+		{"prompt 含 --version", func(r *ImageGenerateRequest) { r.Prompt = "a cat --version 7" }, true},
+		{"prompt 含 --niji", func(r *ImageGenerateRequest) { r.Prompt = "a cat --niji 6" }, true},
+		{"prompt 含 --fast", func(r *ImageGenerateRequest) { r.Prompt = "a cat --fast" }, true},
+		{"prompt 含 --relax", func(r *ImageGenerateRequest) { r.Prompt = "a cat --relax" }, true},
+		{"prompt 含 --turbo", func(r *ImageGenerateRequest) { r.Prompt = "a cat --turbo" }, true},
+		{"prompt 含 --repeat", func(r *ImageGenerateRequest) { r.Prompt = "a cat --repeat 4" }, true},
+		{"prompt 含 --ar 放行", func(r *ImageGenerateRequest) { r.Prompt = "a cat --ar 16:9 --s 750 --cref https://a.png" }, false},
+		{"参考图 5 张合法", func(r *ImageGenerateRequest) { r.ImageURLs = urls(5) }, false},
+		{"参考图 6 张超限", func(r *ImageGenerateRequest) { r.ImageURLs = urls(6) }, true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := midjourneyReq()
+			tc.mutate(&req)
+			err := (&apimart{}).ValidateImageRequest(req)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v, wantErr = %v", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestBuildAPIMartMidjourneyRequestBody(t *testing.T) {
+	req := midjourneyReq()
+	req.Version = "Niji 8"
+	req.Speed = "FAST"
+	req.Size = "16:9"
+	req.Resolution = "2K"
+	req.ImageURLs = []string{"https://example.com/ref.png"}
+
+	body := buildAPIMartMidjourneyRequest(req)
+
+	if body["prompt"] != req.Prompt {
+		t.Errorf("prompt = %v, want %v", body["prompt"], req.Prompt)
+	}
+	if body["version"] != "niji 8" {
+		t.Errorf("version = %v, want niji 8", body["version"])
+	}
+	if body["speed"] != "fast" {
+		t.Errorf("speed = %v, want fast", body["speed"])
+	}
+	if body["nsfw_check"] != false {
+		t.Errorf("nsfw_check = %v, want false", body["nsfw_check"])
+	}
+	for _, key := range []string{"model", "size", "resolution", "n"} {
+		if _, ok := body[key]; ok {
+			t.Errorf("MJ 请求体不该包含 %s: %v", key, body)
+		}
+	}
+	if urls, ok := body["image_urls"].([]string); !ok || len(urls) != 1 || urls[0] != "https://example.com/ref.png" {
+		t.Errorf("image_urls = %#v, want 参考图地址", body["image_urls"])
+	}
+}
+
+func TestImageGenerateMidjourneyEndpoint(t *testing.T) {
+	var received map[string]interface{}
+	var path string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path = r.URL.Path
+		if err := json.NewDecoder(r.Body).Decode(&received); err != nil {
+			t.Errorf("解析请求体失败: %v", err)
+		}
+		fmt.Fprint(w, `{"code":200,"data":[{"status":"submitted","task_id":"task_mj_1"}]}`)
+	}))
+	defer srv.Close()
+	common.SetOutboundClientForTest(srv.Client())
+	defer common.SetOutboundClientForTest(nil)
+
+	a := &apimart{cfg: Config{BaseURL: srv.URL, APIKey: "test-key"}}
+	resp := a.ImageGenerate(context.Background(), midjourneyReq())
+
+	if resp.Code != "success" || resp.Data["taskId"] != "task_mj_1" {
+		t.Fatalf("MJ 提交结果不符: %+v", resp)
+	}
+	if path != "/v1/midjourney/generations" {
+		t.Errorf("请求路径 = %s, want /v1/midjourney/generations", path)
+	}
+	if received["version"] != "8.2" || received["speed"] != "relax" {
+		t.Errorf("上游收到的 version/speed = %v/%v", received["version"], received["speed"])
+	}
+}
+
+func TestImageTaskQueryCollectsMultipleURLs(t *testing.T) {
+	a, cleanup := newTestAPIMart(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"code":200,"data":{"id":"task_mj","status":"completed","result":{"images":[{"url":["https://img/0.png","https://img/1.png","https://img/2.png","https://img/3.png"]}]}}}`)
+	})
+	defer cleanup()
+
+	resp := a.TaskQuery(context.Background(), `{"taskId":"task_mj"}`)
+
+	if resp.Status != "completed" {
+		t.Fatalf("status = %q, want completed", resp.Status)
+	}
+	if resp.Data["url"] != "https://img/0.png" {
+		t.Errorf("url = %v, want 第一张地址", resp.Data["url"])
+	}
+	urls, ok := resp.Data["urls"].([]string)
+	if !ok || len(urls) != 4 {
+		t.Fatalf("urls = %#v, want 4 个地址", resp.Data["urls"])
+	}
+	if urls[3] != "https://img/3.png" {
+		t.Errorf("urls[3] = %q, want https://img/3.png", urls[3])
+	}
+}
+
+// 单结果模型保持原有 Data 字段集（不写 urls）：新客户端会优先读 data.urls，
+// 若写入上游原始地址会绕开平台的对象存储签名地址。
+func TestImageTaskQuerySingleURLKeepsLegacyShape(t *testing.T) {
+	a, cleanup := newTestAPIMart(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"code":200,"data":{"id":"task_single","status":"completed","result":{"images":[{"url":["https://img/only.png"]}]}}}`)
+	})
+	defer cleanup()
+
+	resp := a.TaskQuery(context.Background(), `{"taskId":"task_single"}`)
+	if resp.Data["url"] != "https://img/only.png" {
+		t.Errorf("url = %v, want https://img/only.png", resp.Data["url"])
+	}
+	if _, ok := resp.Data["urls"]; ok {
+		t.Errorf("单结果不应写 urls: %v", resp.Data)
+	}
+}

@@ -1,0 +1,44 @@
+{
+  "params": [
+    {
+      "key": "prompt",
+      "widget": "textarea",
+      "label": "提示词",
+      "group": "basic",
+      "required": true,
+      "min_length": 1,
+      "max_length": 4000,
+      "count_mode": "codepoint"
+    },
+    {
+      "key": "version",
+      "widget": "segmented",
+      "label": "版本",
+      "group": "advanced",
+      "default": "8.2",
+      "options": ["5.1", "5.2", "6.1", "7", "8.1", "8.2", "niji 6", "niji 7", "niji 8"]
+    },
+    {
+      "key": "speed",
+      "widget": "segmented",
+      "label": "速度",
+      "group": "advanced",
+      "default": "relax",
+      "options": [
+        { "label": "Relax（默认）", "value": "relax" },
+        { "label": "Fast", "value": "fast" }
+      ]
+    },
+    {
+      "key": "images",
+      "path": "image_ids",
+      "widget": "ref_images",
+      "label": "参考图",
+      "group": "reference",
+      "max_count": 5,
+      "max_file_bytes": 10485760,
+      "max_total_bytes": 52428800,
+      "allowed_mime_types": ["image/png", "image/jpeg", "image/webp"]
+    }
+  ]
+}
