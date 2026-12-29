@@ -203,6 +203,7 @@ func TestNewTencentCOSValidation(t *testing.T) {
 	cases := map[string]TencentCOSConfig{
 		"缺少桶地址":        {SecretID: "id", SecretKey: "key"},
 		"非法桶地址":        {BucketURL: "ftp://example.com", SecretID: "id", SecretKey: "key"},
+		"非法上传桶地址":      {BucketURL: "https://example.com", UploadBucketURL: "ftp://bad.example.com", SecretID: "id", SecretKey: "key"},
 		"缺少 SecretID":  {BucketURL: "https://example.com", SecretKey: "key"},
 		"缺少 SecretKey": {BucketURL: "https://example.com", SecretID: "id"},
 	}
@@ -212,6 +213,90 @@ func TestNewTencentCOSValidation(t *testing.T) {
 				t.Error("非法配置应返回错误")
 			}
 		})
+	}
+}
+
+// 配置上传专用域名时：PUT 走上传域名，记录地址与签名下载仍用标准域名。
+func TestTencentCOSUploadUsesUploadBucketURL(t *testing.T) {
+	standardHits, uploadHits := 0, 0
+	newServer := func(hits *int, status int, withCRC bool) *httptest.Server {
+		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			*hits++
+			if withCRC {
+				body, _ := io.ReadAll(r.Body)
+				hash := crc64.New(crc64.MakeTable(crc64.ECMA))
+				_, _ = hash.Write(body)
+				w.Header().Set("x-cos-hash-crc64ecma", strconv.FormatUint(hash.Sum64(), 10))
+			}
+			w.WriteHeader(status)
+		}))
+	}
+	standard := newServer(&standardHits, http.StatusInternalServerError, false)
+	defer standard.Close()
+	upload := newServer(&uploadHits, http.StatusOK, true)
+	defer upload.Close()
+
+	store, err := NewTencentCOS(TencentCOSConfig{
+		BucketURL:       standard.URL,
+		UploadBucketURL: upload.URL,
+		SecretID:        "id",
+		SecretKey:       "key",
+		Transport:       http.DefaultTransport,
+	})
+	if err != nil {
+		t.Fatalf("NewTencentCOS: %v", err)
+	}
+
+	if err := store.Upload(context.Background(), "result/image/file_abc.png", []byte{1, 2, 3}, "image/png"); err != nil {
+		t.Fatalf("上传失败: %v", err)
+	}
+	if uploadHits != 1 || standardHits != 0 {
+		t.Errorf("上传命中次数 = 上传域名 %d / 标准域名 %d, want 1 / 0", uploadHits, standardHits)
+	}
+	if store.ServiceAddress() != standard.URL {
+		t.Errorf("ServiceAddress() = %q, want 标准域名 %q", store.ServiceAddress(), standard.URL)
+	}
+
+	signed, err := store.PresignGet(context.Background(), "result/image/file_abc.png", time.Minute)
+	if err != nil {
+		t.Fatalf("PresignGet: %v", err)
+	}
+	u, _ := url.Parse(signed)
+	if u.Host != strings.TrimPrefix(standard.URL, "http://") {
+		t.Errorf("签名地址主机 = %q, want 标准域名主机", u.Host)
+	}
+}
+
+// 只有写入路径（serviceAddress 为空）才读取上传专用环境变量；
+// 按历史记录里的 serviceAddress 重建存储时不应再带上传域名。
+func TestFromEnvReadsUploadBucketURLOnlyForWrites(t *testing.T) {
+	standard := "https://examplebucket-1250000000.cos.ap-chengdu.myqcloud.com"
+	upload := "https://examplebucket-1250000000.cos.accelerate.myqcloud.com"
+	t.Setenv(tencentCOSBucketURLEnv, standard)
+	t.Setenv(tencentCOSUploadBucketURLEnv, upload)
+	t.Setenv(tencentCOSSecretIDEnv, "id")
+	t.Setenv(tencentCOSSecretKeyEnv, "key")
+
+	store, err := FromEnv(ServiceTencentCOS, "")
+	if err != nil {
+		t.Fatalf("FromEnv: %v", err)
+	}
+	cosStore := store.(*TencentCOS)
+	if cosStore.ServiceAddress() != standard {
+		t.Errorf("ServiceAddress() = %q, want %q", cosStore.ServiceAddress(), standard)
+	}
+	if cosStore.uploadClient == cosStore.client {
+		t.Error("配置上传域名时 uploadClient 应与 client 分离")
+	}
+
+	// 读取历史记录：传入记录里的标准地址 → 上传域名不生效
+	readStore, err := FromEnv(ServiceTencentCOS, standard)
+	if err != nil {
+		t.Fatalf("FromEnv(record): %v", err)
+	}
+	readCOS := readStore.(*TencentCOS)
+	if readCOS.uploadClient != readCOS.client {
+		t.Error("按记录地址重建时不应使用上传专用域名")
 	}
 }
 

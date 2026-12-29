@@ -19,8 +19,12 @@ const (
 	// 腾讯云 COS 的配置项。桶地址形如
 	// https://examplebucket-1250000000.cos.ap-guangzhou.myqcloud.com
 	tencentCOSBucketURLEnv = "TENCENT_COS_BUCKET_URL"
-	tencentCOSSecretIDEnv  = "TENCENT_COS_SECRET_ID"
-	tencentCOSSecretKeyEnv = "TENCENT_COS_SECRET_KEY"
+	// 可选：上传专用桶地址（如 COS 全球加速域名）。为空时与 BucketURL 共用。
+	// 文件记录与签名下载地址始终使用 BucketURL，只有 PUT 上传走这个地址，
+	// 用于「服务器在海外、用户在国内」时只对上传流量使用加速，避免下载也产生加速费。
+	tencentCOSUploadBucketURLEnv = "TENCENT_COS_UPLOAD_BUCKET_URL"
+	tencentCOSSecretIDEnv        = "TENCENT_COS_SECRET_ID"
+	tencentCOSSecretKeyEnv       = "TENCENT_COS_SECRET_KEY"
 
 	// defaultPresignTTL 调用方未指定时的预签名有效期
 	defaultPresignTTL = 5 * time.Minute
@@ -29,8 +33,10 @@ const (
 // TencentCOSConfig 腾讯云 COS 客户端配置。
 type TencentCOSConfig struct {
 	BucketURL string
-	SecretID  string
-	SecretKey string
+	// UploadBucketURL 可选，仅供上传使用（PUT）。为空时与 BucketURL 相同。
+	UploadBucketURL string
+	SecretID        string
+	SecretKey       string
 	// Transport 可选，测试或特殊网络环境可注入；
 	// 默认复用进程级出站 Transport，保证连接池共享与 SSRF 防护。
 	Transport http.RoundTripper
@@ -46,6 +52,8 @@ type TencentCOS struct {
 	secretID   string
 	secretKey  string
 	client     *cos.Client
+	// uploadClient 上传专用客户端（指向 UploadBucketURL）；未单独配置时与 client 相同。
+	uploadClient *cos.Client
 }
 
 // NewTencentCOS 创建 COS 客户端。
@@ -90,35 +98,53 @@ func NewTencentCOS(cfg TencentCOSConfig) (*TencentCOS, error) {
 		transport = common.TrustedEndpointHTTPClient().Transport
 	}
 
+	authTransport := &cos.AuthorizationTransport{
+		SecretID:  secretID,
+		SecretKey: secretKey,
+		Transport: transport,
+	}
 	client := cos.NewClient(&cos.BaseURL{BucketURL: u, CIURL: ciURL}, &http.Client{
-		Transport: &cos.AuthorizationTransport{
-			SecretID:  secretID,
-			SecretKey: secretKey,
-			Transport: transport,
-		},
+		Transport: authTransport,
 	})
 
+	uploadClient := client
+	if uploadURLStr := strings.TrimRight(strings.TrimSpace(cfg.UploadBucketURL), "/"); uploadURLStr != "" && uploadURLStr != bucketURL {
+		uploadURL, err := url.Parse(uploadURLStr)
+		if err != nil || (uploadURL.Scheme != "http" && uploadURL.Scheme != "https") || uploadURL.Host == "" {
+			return nil, fmt.Errorf("%w: %s 不是合法的 http(s) 地址", ErrNotConfigured, tencentCOSUploadBucketURLEnv)
+		}
+		// 上传客户端只用于 PUT，不需要桶名 / 万象域名。
+		uploadClient = cos.NewClient(&cos.BaseURL{BucketURL: uploadURL}, &http.Client{
+			Transport: authTransport,
+		})
+	}
+
 	return &TencentCOS{
-		bucketURL:  bucketURL,
-		bucketName: bucketName,
-		secretID:   secretID,
-		secretKey:  secretKey,
-		client:     client,
+		bucketURL:    bucketURL,
+		bucketName:   bucketName,
+		secretID:     secretID,
+		secretKey:    secretKey,
+		client:       client,
+		uploadClient: uploadClient,
 	}, nil
 }
 
 // newTencentCOSFromEnv 从环境变量构造 COS 客户端。
-// serviceAddress 优先（读取历史记录时按记录里的桶地址签 URL）。
+// serviceAddress 优先（读取历史记录时按记录里的桶地址签 URL）；
+// 只有写入路径（serviceAddress 为空）才读取上传专用地址。
 func newTencentCOSFromEnv(serviceAddress string) (Store, error) {
 	bucketURL := strings.TrimSpace(serviceAddress)
+	uploadBucketURL := ""
 	if bucketURL == "" {
 		bucketURL = strings.TrimSpace(os.Getenv(tencentCOSBucketURLEnv))
+		uploadBucketURL = strings.TrimSpace(os.Getenv(tencentCOSUploadBucketURLEnv))
 	}
 
 	return NewTencentCOS(TencentCOSConfig{
-		BucketURL: bucketURL,
-		SecretID:  os.Getenv(tencentCOSSecretIDEnv),
-		SecretKey: os.Getenv(tencentCOSSecretKeyEnv),
+		BucketURL:       bucketURL,
+		UploadBucketURL: uploadBucketURL,
+		SecretID:        os.Getenv(tencentCOSSecretIDEnv),
+		SecretKey:       os.Getenv(tencentCOSSecretKeyEnv),
 	})
 }
 
@@ -143,8 +169,9 @@ func (s *TencentCOS) Upload(ctx context.Context, key string, data []byte, conten
 //
 // COS SDK 的 Put 接受 io.Reader；ContentLength 必须给出，否则 SDK 会退化成
 // 分块传输或拒绝请求。调用方需保证 size 与实际可读字节数一致。
+// 配置了 UploadBucketURL 时走上传专用客户端（如全球加速域名）。
 func (s *TencentCOS) UploadReader(ctx context.Context, key string, r io.Reader, size int64, contentType string) error {
-	_, err := s.client.Object.Put(ctx, key, r, &cos.ObjectPutOptions{
+	_, err := s.uploadClient.Object.Put(ctx, key, r, &cos.ObjectPutOptions{
 		ObjectPutHeaderOptions: &cos.ObjectPutHeaderOptions{
 			ContentType:   contentType,
 			ContentLength: size,
