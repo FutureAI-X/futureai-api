@@ -247,6 +247,10 @@ func ImageGenerate(c *gin.Context) {
 	useFileIDs := refsSupported && useImageFileIDs(req.ImageIDs)
 
 	// 9. 供应商特有的请求校验。必须在扣费与建任务之前：参数错误不该产生任务行。
+	// 供应商模型 ID 要在校验前就位：部分供应商（APIMart Midjourney）按它选择校验分支，
+	// 拖到调用上游前才赋值会让校验看到空值，走进错误的模型分支。
+	// 该字段 json:"-"，不进入请求快照，提前赋值不影响快照内容。
+	req.VendorModelID = vendorModel.VendorModelID
 	if validator, ok := s.(supplier.ImageRequestValidator); ok {
 		if err := validator.ValidateImageRequest(req); err != nil {
 			common.SysErrorf("[ImageGenerate] 请求参数校验失败: model=%s, err=%v", modelName, err)
@@ -389,11 +393,9 @@ func ImageGenerate(c *gin.Context) {
 		return
 	}
 
-	// 14. 调用供应商 API。标准字段原样传下去，供应商侧模型 ID 单独给出：
+	// 14. 调用供应商 API。VendorModelID 已在第 9 步校验前赋好并原样传下去：
 	// 供应商需要同时知道「调用方请求的是哪个模型」（多个模型可能映射到同一个
 	// vendor_model_id，要靠它区分变体）和「该往上游发哪个模型 ID」。
-	req.VendorModelID = vendorModel.VendorModelID
-
 	submitTimeout := supplier.SubmitTimeout
 	if caps.SubmitTimeout > 0 {
 		submitTimeout = caps.SubmitTimeout
