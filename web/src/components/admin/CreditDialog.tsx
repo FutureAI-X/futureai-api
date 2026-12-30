@@ -92,11 +92,11 @@ export function CreditDialog({
       {/* Overlay */}
       <div
         ref={overlayRef}
-        className='bg-background/80 fixed inset-0 backdrop-blur-sm'
+        className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm'
         onClick={() => onOpenChange(false)}
       />
       {/* Dialog */}
-      <div className='bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border p-6 shadow-lg'>
+      <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border p-6 shadow-lg'>
         <h2 className='text-lg font-semibold'>积分调整</h2>
         <p className='text-muted-foreground mt-1 text-sm'>
           为用户 <span className='text-foreground font-medium'>{username}</span> 调整积分

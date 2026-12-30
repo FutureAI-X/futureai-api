@@ -280,7 +280,7 @@ export function AdminUsers() {
       </div>
 
       {/* 数据表格：占满剩余高度，超出部分在表格内滚动 */}
-      <div className='border-border/60 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border'>
+      <div className='console-table-card border-border/60 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border'>
         <div className='min-h-0 flex-1 overflow-auto'>
           <table className='w-full text-sm'>
             {/* 表头（滚动时吸顶） */}
@@ -495,8 +495,8 @@ export function AdminUsers() {
       {/* 重置密码结果弹窗 */}
       {resetResultOpen && (
         <div className='fixed inset-0 z-[100] flex items-center justify-center'>
-          <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setResetResultOpen(false)} />
-          <div className='bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border p-6 shadow-lg'>
+          <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setResetResultOpen(false)} />
+          <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border p-6 shadow-lg'>
             <h2 className='text-lg font-semibold'>密码重置成功</h2>
             <p className='text-muted-foreground mt-2 text-sm'>
               用户 <span className='text-foreground font-medium'>{resetRow?.username}</span> 的新密码：

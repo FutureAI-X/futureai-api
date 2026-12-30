@@ -72,7 +72,7 @@ export function Wallet() {
       </div>
 
       {/* 积分卡片 */}
-      <div className='border-border/60 rounded-xl border p-8'>
+      <div className='console-card border-border/60 rounded-xl border p-8'>
         <div className='flex items-center gap-6'>
           <div className='bg-emerald-500/10 flex size-14 items-center justify-center rounded-xl'>
             <Coins className='size-7 text-emerald-600' />
@@ -92,7 +92,7 @@ export function Wallet() {
       </div>
 
       {/* 提示信息 */}
-      <div className='bg-muted/30 rounded-xl p-5'>
+      <div className='console-card console-card-quiet bg-muted/30 rounded-xl p-5'>
         <h4 className='mb-2 text-sm font-medium'>关于积分</h4>
         <ul className='text-muted-foreground space-y-1.5 text-xs leading-relaxed'>
           <li>• 积分用于 API 调用，不同模型消耗不同积分</li>

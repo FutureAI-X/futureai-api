@@ -246,7 +246,7 @@ export function TaskDetailDialog({
 
   return (
     <div className='fixed inset-0 z-[100] flex items-center justify-center p-4'>
-      <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={onClose} />
+      <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={onClose} />
 
       <div
         ref={panelRef}
@@ -254,7 +254,7 @@ export function TaskDetailDialog({
         role='dialog'
         aria-modal='true'
         aria-labelledby='task-detail-title'
-        className='bg-background border-border/60 relative z-10 flex max-h-[85dvh] w-[min(1100px,94vw)] flex-col rounded-xl border shadow-lg focus:outline-none'
+        className='console-modal-card bg-background border-border/60 relative z-10 flex max-h-[85dvh] w-[min(1100px,94vw)] flex-col rounded-xl border shadow-lg focus:outline-none'
       >
         <div className='border-border/40 flex shrink-0 items-center justify-between border-b px-5 py-4 sm:px-6'>
           <h2 id='task-detail-title' className='text-lg font-semibold'>任务详情</h2>

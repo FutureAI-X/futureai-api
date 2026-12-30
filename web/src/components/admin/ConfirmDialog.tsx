@@ -51,11 +51,11 @@ export function ConfirmDialog({
       {/* Overlay */}
       <div
         ref={overlayRef}
-        className='bg-background/80 fixed inset-0 backdrop-blur-sm'
+        className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm'
         onClick={() => onOpenChange(false)}
       />
       {/* Dialog */}
-      <div className='bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border p-6 shadow-lg'>
+      <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border p-6 shadow-lg'>
         <h2 className='text-lg font-semibold'>{title}</h2>
         <p className='text-muted-foreground mt-2 text-sm'>{description}</p>
         <div className='mt-6 flex justify-end gap-3'>

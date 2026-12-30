@@ -22,7 +22,7 @@ export function Pagination({
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   return (
-    <div className='border-border/40 flex shrink-0 items-center justify-between border-t px-4 py-3'>
+    <div className='console-pagination border-border/40 flex shrink-0 items-center justify-between border-t px-4 py-3'>
       <div className='text-muted-foreground text-sm'>
         共 <span className='text-foreground font-medium'>{total}</span> 条记录
       </div>

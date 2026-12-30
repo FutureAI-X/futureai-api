@@ -182,7 +182,7 @@ export function ApiKeys() {
       </div>
 
       {/* 表格 */}
-      <div className='border-border/60 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border'>
+      <div className='console-table-card border-border/60 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border'>
         <div className='min-h-0 flex-1 overflow-auto'>
           <table className='w-full text-sm'>
             <thead className='bg-muted sticky top-0 z-10'>
@@ -246,8 +246,8 @@ export function ApiKeys() {
       {/* 新建弹框 */}
       {createOpen && (
         <div className='fixed inset-0 z-[100] flex items-center justify-center'>
-          <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setCreateOpen(false)} />
-          <div className='bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border shadow-lg'>
+          <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setCreateOpen(false)} />
+          <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border shadow-lg'>
             <div className='flex items-center justify-between border-b border-border/40 px-6 py-4'>
               <h2 className='text-lg font-semibold'>新建 API Key</h2>
               <button onClick={() => setCreateOpen(false)} className='hover:bg-muted rounded-lg p-1.5 transition-colors'>
@@ -289,8 +289,8 @@ export function ApiKeys() {
       {/* 创建结果弹框 */}
       {resultOpen && (
         <div className='fixed inset-0 z-[100] flex items-center justify-center'>
-          <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setResultOpen(false)} />
-          <div className='bg-background border-border/60 relative z-10 w-full max-w-lg rounded-xl border p-6 shadow-lg'>
+          <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setResultOpen(false)} />
+          <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-lg rounded-xl border p-6 shadow-lg'>
             <h2 className='text-lg font-semibold'>API Key 已创建</h2>
             <p className='text-muted-foreground mt-2 text-sm'>请立即复制保存，此密钥不会再次显示：</p>
             <div className='bg-muted/30 mt-4 flex items-center gap-2 rounded-lg px-4 py-3'>
@@ -318,8 +318,8 @@ export function ApiKeys() {
       {/* 编辑弹框 */}
       {editOpen && (
         <div className='fixed inset-0 z-[100] flex items-center justify-center'>
-          <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setEditOpen(false)} />
-          <div className='bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border shadow-lg'>
+          <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setEditOpen(false)} />
+          <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border shadow-lg'>
             <div className='flex items-center justify-between border-b border-border/40 px-6 py-4'>
               <h2 className='text-lg font-semibold'>编辑名称</h2>
               <button onClick={() => setEditOpen(false)} className='hover:bg-muted rounded-lg p-1.5 transition-colors'>

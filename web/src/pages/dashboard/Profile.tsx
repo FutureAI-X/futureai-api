@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { User, Mail, AtSign, Pencil, Loader2, Coins, X, KeyRound, Copy, Check } from 'lucide-react'
-import { getUserAvatarFallback, getUserAvatarStyle } from '../../lib/avatar'
+import { getUserAvatarFallback } from '../../lib/avatar'
 import { decryptWithKey } from '../../lib/crypto'
 import { formatCredits } from '../../lib/credits'
 
@@ -217,7 +217,6 @@ export function Profile() {
   }
 
   const avatarFallback = getUserAvatarFallback(user.username)
-  const avatarStyle = getUserAvatarStyle(user.username)
 
   return (
     <div className='space-y-6'>
@@ -257,10 +256,10 @@ export function Profile() {
       )}
 
       {/* 用户信息卡片 */}
-      <div className='border-border/60 rounded-xl border p-6'>
+      <div className='console-card border-border/60 rounded-xl border p-6'>
         <div className='flex flex-col items-start gap-6 sm:flex-row'>
           <div className='shrink-0'>
-            <span className='flex size-20 items-center justify-center rounded-2xl text-2xl font-bold text-white' style={avatarStyle}>
+            <span className='console-profile-avatar flex size-20 items-center justify-center rounded-2xl text-2xl font-bold'>
               {avatarFallback}
             </span>
           </div>
@@ -300,7 +299,7 @@ export function Profile() {
       </div>
 
       {/* 积分信息 */}
-      <div className='border-border/60 rounded-xl border p-6'>
+      <div className='console-card border-border/60 rounded-xl border p-6'>
         <div className='flex items-center gap-3'>
           <div className='bg-emerald-500/10 flex size-10 items-center justify-center rounded-lg'>
             <Coins className='size-5 text-emerald-600' />
@@ -324,8 +323,8 @@ export function Profile() {
       {/* 修改资料弹框 */}
       {dialogOpen && (
         <div className='fixed inset-0 z-[100] flex items-center justify-center'>
-          <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setDialogOpen(false)} />
-          <div className='bg-background border-border/60 relative z-10 w-full max-w-lg rounded-xl border shadow-lg'>
+          <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setDialogOpen(false)} />
+          <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-lg rounded-xl border shadow-lg'>
             {/* Header */}
             <div className='flex items-center justify-between border-b border-border/40 px-6 py-4'>
               <h2 className='text-lg font-semibold'>修改资料</h2>
@@ -398,8 +397,8 @@ export function Profile() {
       {/* 重置密码确认弹框 */}
       {resetConfirmOpen && (
         <div className='fixed inset-0 z-[100] flex items-center justify-center'>
-          <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setResetConfirmOpen(false)} />
-          <div className='bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border p-6 shadow-lg'>
+          <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setResetConfirmOpen(false)} />
+          <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border p-6 shadow-lg'>
             <h2 className='text-lg font-semibold'>重置密码</h2>
             <p className='text-muted-foreground mt-2 text-sm'>
               确定要重置密码吗？系统将自动生成 16 位包含大小写字母、数字和符号的随机密码。
@@ -428,8 +427,8 @@ export function Profile() {
       {/* 重置密码结果弹框 */}
       {resetResultOpen && (
         <div className='fixed inset-0 z-[100] flex items-center justify-center'>
-          <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setResetResultOpen(false)} />
-          <div className='bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border p-6 shadow-lg'>
+          <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setResetResultOpen(false)} />
+          <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-md rounded-xl border p-6 shadow-lg'>
             <h2 className='text-lg font-semibold'>密码重置成功</h2>
             <p className='text-muted-foreground mt-2 text-sm'>您的新密码如下，请妥善保管：</p>
             <div className='bg-muted/30 mt-4 flex items-center gap-2 rounded-lg px-4 py-3'>

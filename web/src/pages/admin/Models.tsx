@@ -377,7 +377,7 @@ export function AdminModels() {
         </div>
       )}
 
-      <div className='border-border/60 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border'>
+      <div className='console-table-card border-border/60 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border'>
         <div className='min-h-0 flex-1 overflow-auto'>
           <table className='w-full text-sm'>
             <thead className='bg-muted sticky top-0 z-10'>
@@ -541,8 +541,8 @@ export function AdminModels() {
       {/* 新增/编辑弹框 */}
       {drawerOpen && (
         <div className='fixed inset-0 z-[100] flex items-center justify-center'>
-          <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setDrawerOpen(false)} />
-          <div className='bg-background border-border/60 relative z-10 w-full max-w-lg rounded-xl border shadow-lg'>
+          <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setDrawerOpen(false)} />
+          <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-lg rounded-xl border shadow-lg'>
             <div className='flex items-center justify-between border-b border-border/40 px-6 py-4'>
               <h2 className='text-lg font-semibold'>{editRow ? '编辑模型' : '添加模型'}</h2>
               <button onClick={() => setDrawerOpen(false)} className='hover:bg-muted rounded-lg p-1.5 transition-colors'><X className='size-4' /></button>
@@ -608,8 +608,8 @@ export function AdminModels() {
       {/* 参数配置 */}
       {paramOpen && paramRow && (
         <div className='fixed inset-0 z-[100] flex items-center justify-center'>
-          <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setParamOpen(false)} />
-          <div className='bg-background border-border/60 relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl border shadow-lg'>
+          <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={() => setParamOpen(false)} />
+          <div className='console-modal-card bg-background border-border/60 relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl border shadow-lg'>
             <div className='flex items-center justify-between border-b border-border/40 px-6 py-4'>
               <div>
                 <h2 className='text-lg font-semibold'>参数配置</h2>

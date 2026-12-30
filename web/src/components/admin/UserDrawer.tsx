@@ -184,11 +184,11 @@ export function UserDrawer({ open, onOpenChange, currentRow, onSubmit }: UserDra
     <div className='fixed inset-0 z-[100] flex items-center justify-center'>
       {/* Overlay */}
       <div
-        className='bg-background/80 fixed inset-0 backdrop-blur-sm'
+        className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm'
         onClick={() => onOpenChange(false)}
       />
       {/* Dialog */}
-      <div className='bg-background border-border/60 relative z-10 w-full max-w-lg rounded-xl border shadow-lg'>
+      <div className='console-modal-card bg-background border-border/60 relative z-10 w-full max-w-lg rounded-xl border shadow-lg'>
         {/* Header */}
         <div className='flex items-center justify-between border-b border-border/40 px-6 py-4'>
           <div>

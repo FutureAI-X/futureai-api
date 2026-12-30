@@ -275,7 +275,7 @@ export function ModelDetailDialog({ model, onClose }: ModelDetailDialogProps) {
 
   return (
     <div className='fixed inset-0 z-[100] flex items-center justify-center p-4'>
-      <div className='bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={onClose} />
+      <div className='console-modal-overlay bg-background/80 fixed inset-0 backdrop-blur-sm' onClick={onClose} />
 
       <div
         ref={panelRef}
@@ -283,7 +283,7 @@ export function ModelDetailDialog({ model, onClose }: ModelDetailDialogProps) {
         role='dialog'
         aria-modal='true'
         aria-labelledby='model-detail-title'
-        className='bg-background border-border/60 relative z-10 flex max-h-[85dvh] w-full max-w-4xl flex-col rounded-xl border shadow-lg focus:outline-none'
+        className='console-modal-card bg-background border-border/60 relative z-10 flex max-h-[85dvh] w-full max-w-4xl flex-col rounded-xl border shadow-lg focus:outline-none'
       >
         {/* 头部 */}
         <div className='flex items-start justify-between gap-3 border-b border-border/40 px-5 py-4 sm:px-6'>
