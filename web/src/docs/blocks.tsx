@@ -10,19 +10,19 @@ import { CopyButton } from '../components/CopyButton'
 
 export function DocH2({ children }: { children: ReactNode }) {
   return (
-    <h2 className='border-border/60 mt-10 mb-1 scroll-mt-24 border-b pb-2 text-lg font-semibold tracking-tight first:mt-0'>
+    <h2 className='doc-h2 border-border/60 mt-10 mb-1 scroll-mt-24 border-b pb-2 text-lg font-semibold tracking-tight first:mt-0'>
       {children}
     </h2>
   )
 }
 
 export function DocH3({ children }: { children: ReactNode }) {
-  return <h3 className='mt-6 text-sm font-semibold'>{children}</h3>
+  return <h3 className='doc-h3 mt-6 text-sm font-semibold'>{children}</h3>
 }
 
 export function DocP({ children }: { children: ReactNode }) {
   return (
-    <p className='text-muted-foreground mt-3 text-sm leading-7 first:mt-0'>
+    <p className='doc-p text-muted-foreground mt-3 text-sm leading-7 first:mt-0'>
       {children}
     </p>
   )
@@ -30,7 +30,7 @@ export function DocP({ children }: { children: ReactNode }) {
 
 export function DocUl({ children }: { children: ReactNode }) {
   return (
-    <ul className='text-muted-foreground marker:text-muted-foreground/50 mt-3 list-disc space-y-1.5 pl-5 text-sm leading-7'>
+    <ul className='doc-ul text-muted-foreground marker:text-muted-foreground/50 mt-3 list-disc space-y-1.5 pl-5 text-sm leading-7'>
       {children}
     </ul>
   )
@@ -97,9 +97,9 @@ export function Callout({
   return (
     <div
       className={cn(
-        'mt-4 flex gap-3 rounded-xl border px-4 py-3 text-sm leading-6 first:mt-0',
+        'doc-callout mt-4 flex gap-3 rounded-xl border px-4 py-3 text-sm leading-6 first:mt-0',
         variant === 'warning'
-          ? 'border-amber-500/25 bg-amber-500/5'
+          ? 'doc-callout-warning border-amber-500/25 bg-amber-500/5'
           : 'border-border/70 bg-muted/30'
       )}
     >

@@ -1,0 +1,435 @@
+/* ============================================================
+   Site-wide concepts — secondary page templates
+   Base: current Home.css snapshot (shared topbar + paper tokens)
+   ============================================================ */
+html, body { margin: 0; padding: 0; background: #f4f1e8; }
+body { min-height: 100vh; }
+.futureai-landing .sw-page { min-height: 100svh; }
+@layer base {
+  .futureai-landing button, .futureai-landing input { font: inherit; }
+  .futureai-landing button { color: inherit; }
+}
+.futureai-landing .sw-footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 20px 0 28px; }
+.futureai-landing .sw-footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 20px; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .08em; color: rgba(17,19,15,.4); }
+.futureai-landing .sw-footer .sw-footer-links { display: flex; align-items: center; gap: 18px; }
+.futureai-landing .sw-footer a:hover { color: var(--ink); }
+
+/* ─────────────── Model plaza / 模型广场 ─────────────── */
+.futureai-landing .catalog-page { position: relative; isolation: isolate; padding-bottom: 8px; }
+.futureai-landing .catalog-page::before { content: ""; position: absolute; inset: 0; z-index: -3; pointer-events: none; background-image: linear-gradient(rgba(17,19,15,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(17,19,15,.05) 1px, transparent 1px); background-size: 72px 72px; -webkit-mask-image: radial-gradient(ellipse 75% 48% at 58% 0%, #000 15%, transparent 80%); mask-image: radial-gradient(ellipse 75% 48% at 58% 0%, #000 15%, transparent 80%); }
+.futureai-landing .catalog-page::after { content: ""; position: absolute; z-index: -2; inset: 0; pointer-events: none; background: radial-gradient(circle at 89% 4%, rgba(201,239,98,.45), transparent 28%), radial-gradient(circle at 7% 42%, rgba(183,204,255,.22), transparent 25%); }
+.futureai-landing .catalog-hero { padding-top: 39px; position: relative; }
+.futureai-landing .catalog-hero .eyebrow { margin-bottom: 13px; }
+.futureai-landing .catalog-top { display: flex; justify-content: space-between; gap: 36px; align-items: flex-end; flex-wrap: wrap; }
+.futureai-landing .catalog-title { margin: 0; font-family: var(--font-display); font-size: clamp(64px, 6.6vw, 93px); font-weight: 900; line-height: .96; letter-spacing: -.068em; color: var(--ink); }
+.futureai-landing .catalog-lead { max-width: 560px; margin-top: 18px; font-size: 15px; line-height: 1.8; color: rgba(17,19,15,.6); }
+.futureai-landing .catalog-lead strong { color: var(--ink); font-weight: 650; }
+.futureai-landing .catalog-stats { display: flex; align-items: flex-end; gap: 0; margin-bottom: 5px; }
+.futureai-landing .catalog-stat { min-width: 92px; padding: 0 20px; border-left: 1px solid rgba(17,19,15,.16); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.futureai-landing .catalog-stat:first-child { border-left: 0; }
+.futureai-landing .catalog-stat b { font-family: var(--font-display); font-size: 28px; line-height: 1; font-weight: 900; letter-spacing: -.045em; }
+.futureai-landing .catalog-stat span { font-family: var(--font-mono); font-size: 8px; letter-spacing: .08em; color: rgba(17,19,15,.45); text-transform: uppercase; }
+.futureai-landing .catalog-search-row { margin-top: 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.futureai-landing .catalog-search { position: relative; flex: 1 1 520px; max-width: 720px; }
+.futureai-landing .catalog-search svg { position: absolute; left: 18px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: rgba(17,19,15,.5); pointer-events: none; }
+.futureai-landing .catalog-search input { width: 100%; height: 54px; padding: 0 20px 0 48px; border: 1px solid rgba(17,19,15,.17); border-radius: 18px; outline: none; background: rgba(251,250,245,.75); color: var(--ink); font-size: 14px; box-shadow: 0 12px 28px -25px rgba(17,19,15,.3); transition: border-color .2s ease, background-color .2s ease; }
+.futureai-landing .catalog-search input::placeholder { color: rgba(17,19,15,.4); }
+.futureai-landing .catalog-search input:focus { border-color: rgba(17,19,15,.38); background: rgba(251,250,245,.96); }
+.futureai-landing .catalog-search kbd { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); height: 25px; padding: 0 8px; display: inline-flex; align-items: center; border: 1px solid rgba(17,19,15,.13); border-radius: 7px; background: rgba(255,255,255,.35); font-family: var(--font-mono); font-size: 8px; color: rgba(17,19,15,.4); }
+.futureai-landing .catalog-queryhint { font-size: 11px; color: rgba(17,19,15,.42); }
+.futureai-landing .catalog-queryhint b { font-family: var(--font-mono); font-weight: 500; color: rgba(17,19,15,.65); }
+.futureai-landing .catalog-types { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+.futureai-landing .catalog-type { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border: 1px solid rgba(17,19,15,.14); border-radius: 999px; background: rgba(255,255,255,.24); font-size: 11.5px; color: rgba(17,19,15,.64); }
+.futureai-landing .catalog-type i { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); flex: none; }
+.futureai-landing .catalog-type i.sky { background: var(--sky); }
+.futureai-landing .catalog-type i.orange { background: var(--orange); }
+.futureai-landing .catalog-type b { font-family: var(--font-mono); font-size: 8.5px; font-weight: 400; opacity: .6; margin-left: 1px; }
+.futureai-landing .catalog-type.active { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; }
+.futureai-landing .catalog-type.active b { opacity: .68; }
+
+.futureai-landing .catalog-body { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 30px; align-items: start; padding-top: 28px; }
+.futureai-landing .catalog-filter { position: sticky; top: 74px; border: 1px solid var(--line); border-radius: 24px; padding: 17px 12px 14px; background: rgba(251,250,245,.75); box-shadow: 0 20px 38px -36px rgba(17,19,15,.32); }
+.futureai-landing .catalog-filter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 13px; border-bottom: 1px solid rgba(17,19,15,.1); }
+.futureai-landing .catalog-filter-head h2 { margin: 0; font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: -.035em; }
+.futureai-landing .catalog-filter-head small { font-family: var(--font-mono); font-size: 7px; letter-spacing: .13em; color: rgba(17,19,15,.35); margin-left: 4px; }
+.futureai-landing .catalog-reset { font-size: 10px; color: rgba(17,19,15,.48); border-bottom: 1px solid rgba(17,19,15,.2); padding-bottom: 1px; }
+.futureai-landing .catalog-filter-group { margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(17,19,15,.1); }
+.futureai-landing .catalog-filter-head + .catalog-filter-group { border-top: 0; padding-top: 0; }
+.futureai-landing .catalog-filter-group h3 { margin: 0 0 10px; font-size: 11px; font-weight: 650; color: rgba(17,19,15,.83); display: flex; align-items: center; justify-content: space-between; }
+.futureai-landing .catalog-filter-group h3 span { font-family: var(--font-mono); font-size: 7.5px; font-weight: 400; opacity: .45; }
+.futureai-landing .catalog-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.futureai-landing .catalog-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px; border: 1px solid rgba(17,19,15,.12); border-radius: 999px; background: rgba(255,255,255,.3); font-size: 10.5px; color: rgba(17,19,15,.63); white-space: nowrap; transition: border-color .15s ease, background-color .15s ease; }
+.futureai-landing .catalog-chip:hover { border-color: rgba(17,19,15,.3); color: var(--ink); }
+.futureai-landing .catalog-chip b { font-family: var(--font-mono); font-size: 8px; font-weight: 400; opacity: .48; }
+.futureai-landing .catalog-chip.active { background: var(--lime); border-color: rgba(17,19,15,.1); color: var(--ink); font-weight: 600; }
+.futureai-landing .catalog-chip.active b { opacity: .65; }
+.futureai-landing .catalog-chip.sky { background: rgba(183,204,255,.48); }
+.futureai-landing .catalog-chip.orange { background: rgba(255,148,100,.35); }
+.futureai-landing .catalog-filter-foot { margin-top: 18px; padding: 13px 12px 11px; border-radius: 14px; background: rgba(201,239,98,.22); font-size: 10.5px; line-height: 1.65; color: rgba(17,19,15,.56); }
+.futureai-landing .catalog-filter-foot b { display: block; color: var(--ink); font-weight: 650; margin-bottom: 1px; }
+.futureai-landing .catalog-results { min-width: 0; }
+.futureai-landing .catalog-results-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; min-height: 30px; }
+.futureai-landing .catalog-result-count { font-size: 11.5px; color: rgba(17,19,15,.5); }
+.futureai-landing .catalog-result-count b { color: var(--ink); font-weight: 650; }
+.futureai-landing .catalog-result-count span { font-family: var(--font-mono); font-size: 9px; margin-left: 5px; opacity: .55; }
+.futureai-landing .catalog-view { display: flex; align-items: center; gap: 5px; }
+.futureai-landing .catalog-view button { height: 29px; padding: 0 10px; border: 1px solid rgba(17,19,15,.12); border-radius: 9px; background: rgba(255,255,255,.3); font-size: 10px; color: rgba(17,19,15,.55); display: inline-flex; align-items: center; gap: 5px; }
+.futureai-landing .catalog-view button.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.futureai-landing .catalog-view svg { width: 12px; height: 12px; }
+.futureai-landing .model-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.futureai-landing .model-card { min-width: 0; min-height: 238px; display: flex; flex-direction: column; padding: 18px 18px 15px; border: 1px solid rgba(17,19,15,.12); border-radius: 22px; background: rgba(251,250,245,.94); box-shadow: 0 14px 30px -28px rgba(17,19,15,.4); transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.futureai-landing .model-card:hover { transform: translateY(-2px); border-color: rgba(17,19,15,.28); box-shadow: 0 22px 36px -27px rgba(17,19,15,.4); }
+.futureai-landing .mc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.futureai-landing .mc-owner { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; color: rgba(17,19,15,.58); white-space: nowrap; }
+.futureai-landing .mc-owner img { width: 16px; height: 16px; object-fit: contain; opacity: .82; }
+.futureai-landing .mc-owner-fallback { width: 16px; height: 16px; display: inline-grid; place-items: center; border: 1px solid rgba(17,19,15,.24); border-radius: 5px; font-family: var(--font-mono); font-size: 8px; font-weight: 600; }
+.futureai-landing .mc-type { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; font-size: 9.5px; font-weight: 600; white-space: nowrap; }
+.futureai-landing .mc-type.image { background: rgba(201,239,98,.64); }
+.futureai-landing .mc-type.video { background: rgba(183,204,255,.72); }
+.futureai-landing .mc-type.audio { background: rgba(255,148,100,.46); }
+.futureai-landing .mc-name { margin: 16px 0 0; font-family: var(--font-mono); font-size: 14px; line-height: 1.35; font-weight: 600; letter-spacing: -.035em; color: var(--ink); word-break: break-word; min-height: 38px; }
+.futureai-landing .mc-desc { margin-top: 4px; font-size: 10.5px; line-height: 1.5; color: rgba(17,19,15,.32); min-height: 16px; }
+.futureai-landing .mc-bottom { margin-top: auto; }
+.futureai-landing .mc-price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-top: 15px; }
+.futureai-landing .mc-price { display: inline-flex; align-items: baseline; white-space: nowrap; font-family: var(--font-display); font-size: 27px; font-weight: 900; line-height: 1; letter-spacing: -.045em; }
+.futureai-landing .mc-price .unit { font-family: var(--font-sans); font-size: 9px; font-weight: 500; letter-spacing: 0; color: rgba(17,19,15,.43); margin-left: 4px; }
+.futureai-landing .mc-billing { font-family: var(--font-mono); font-size: 7.5px; letter-spacing: .05em; color: rgba(17,19,15,.4); white-space: nowrap; }
+.futureai-landing .mc-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 11px; border-top: 1px solid rgba(17,19,15,.1); font-size: 11px; font-weight: 650; }
+.futureai-landing .mc-link svg { width: 12px; height: 12px; opacity: .55; }
+
+/* ─────────────── Documentation / 文档 ─────────────── */
+.futureai-landing .docs-page { position: relative; isolation: isolate; padding: 38px 0 10px; }
+.futureai-landing .docs-page::before { content: ""; position: absolute; z-index: -2; width: 760px; height: 520px; right: -260px; top: -240px; background: radial-gradient(ellipse, rgba(201,239,98,.3), transparent 67%); pointer-events: none; }
+.futureai-landing .docs-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 30px; align-items: start; }
+.futureai-landing .docs-side { min-width: 0; }
+.futureai-landing .docs-side-inner { position: sticky; top: 74px; }
+.futureai-landing .docs-side-title { display: flex; align-items: center; gap: 9px; margin: 0 0 20px; font-family: var(--font-display); font-size: 16px; font-weight: 800; letter-spacing: -.03em; }
+.futureai-landing .docs-side-title .book { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid rgba(17,19,15,.14); border-radius: 8px; background: rgba(255,255,255,.34); font-family: var(--font-mono); font-size: 8px; color: rgba(17,19,15,.54); }
+.futureai-landing .docs-group + .docs-group { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(17,19,15,.11); }
+.futureai-landing .docs-group h3 { margin: 0 0 6px; padding: 0 9px; font-family: var(--font-mono); font-size: 7.5px; letter-spacing: .15em; text-transform: uppercase; font-weight: 500; color: rgba(17,19,15,.36); }
+.futureai-landing .docs-link { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: 10px; font-size: 12px; color: rgba(17,19,15,.57); transition: background-color .15s ease, color .15s ease; }
+.futureai-landing .docs-link::before { content: ""; width: 5px; height: 5px; border-radius: 50%; border: 1px solid rgba(17,19,15,.25); flex: none; }
+.futureai-landing .docs-link:hover { background: rgba(255,255,255,.42); color: var(--ink); }
+.futureai-landing .docs-link.active { background: var(--lime); color: var(--ink); font-weight: 650; box-shadow: 0 6px 14px -12px rgba(17,19,15,.35); }
+.futureai-landing .docs-link.active::before { background: var(--ink); border-color: var(--ink); }
+.futureai-landing .docs-side-help { margin-top: 22px; padding: 15px 13px 13px; border-radius: 16px; background: rgba(251,250,245,.68); border: 1px solid rgba(17,19,15,.1); font-size: 10.5px; line-height: 1.6; color: rgba(17,19,15,.46); }
+.futureai-landing .docs-side-help b { display: block; font-size: 11.5px; font-weight: 650; color: var(--ink); margin-bottom: 2px; }
+.futureai-landing .docs-side-help a { display: inline-flex; align-items: center; gap: 4px; margin-top: 7px; color: var(--ink); font-weight: 650; border-bottom: 1px solid rgba(17,19,15,.25); padding-bottom: 2px; }
+.futureai-landing .docs-main { min-width: 0; max-width: 850px; }
+.futureai-landing .docs-head { border-bottom: 1px solid rgba(17,19,15,.14); padding-bottom: 22px; margin-bottom: 26px; }
+.futureai-landing .docs-head .eyebrow { margin-bottom: 14px; }
+.futureai-landing .docs-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-family: var(--font-mono); font-size: 8px; letter-spacing: .08em; color: rgba(17,19,15,.36); margin-bottom: 14px; }
+.futureai-landing .docs-breadcrumb span { opacity: .45; }
+.futureai-landing .docs-title { margin: 0; font-family: var(--font-display); font-size: clamp(46px, 4.5vw, 62px); line-height: 1.03; font-weight: 900; letter-spacing: -.06em; }
+.futureai-landing .docs-summary { max-width: 680px; margin-top: 14px; font-size: 15px; line-height: 1.8; color: rgba(17,19,15,.58); }
+.futureai-landing .docs-callout { display: flex; align-items: flex-start; gap: 11px; margin: 0 0 28px; padding: 15px 17px; border: 1px solid rgba(17,19,15,.11); border-radius: 17px; background: rgba(201,239,98,.25); font-size: 13px; line-height: 1.75; color: rgba(17,19,15,.71); }
+.futureai-landing .docs-callout .ci { flex: none; width: 18px; height: 18px; display: grid; place-items: center; margin-top: 1px; border-radius: 50%; background: var(--ink); color: var(--lime); font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+.futureai-landing .docs-callout a { color: var(--ink); font-weight: 650; border-bottom: 1px solid rgba(17,19,15,.26); }
+.futureai-landing .docs-article h2 { margin: 28px 0 9px; padding-top: 24px; border-top: 1px solid rgba(17,19,15,.13); font-family: var(--font-display); font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -.035em; }
+.futureai-landing .docs-article p { margin: 0 0 12px; font-size: 14px; line-height: 1.9; color: rgba(17,19,15,.67); }
+.futureai-landing .docs-article p a { color: var(--ink); font-weight: 650; border-bottom: 1px solid rgba(17,19,15,.26); }
+.futureai-landing .docs-list { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.futureai-landing .docs-list li { position: relative; padding-left: 18px; font-size: 13px; line-height: 1.7; color: rgba(17,19,15,.62); }
+.futureai-landing .docs-list li::before { content: ""; position: absolute; left: 2px; top: .63em; width: 6px; height: 6px; border-radius: 50%; background: var(--lime-deep); }
+.futureai-landing .docs-next-row { display: flex; justify-content: flex-end; margin-top: 32px; padding-top: 22px; border-top: 1px solid rgba(17,19,15,.13); }
+.futureai-landing .docs-next { display: block; min-width: 240px; padding: 12px 15px; text-align: right; border: 1px solid rgba(17,19,15,.12); border-radius: 15px; background: rgba(251,250,245,.5); transition: background-color .15s ease, border-color .15s ease; }
+.futureai-landing .docs-next:hover { background: rgba(251,250,245,.97); border-color: rgba(17,19,15,.27); }
+.futureai-landing .docs-next small { display: block; font-family: var(--font-mono); font-size: 7.5px; letter-spacing: .08em; color: rgba(17,19,15,.4); margin-bottom: 3px; }
+.futureai-landing .docs-next strong { font-size: 12.5px; font-weight: 650; }
+
+/* ─────────────── Login / 登录 ─────────────── */
+.futureai-landing .login-page { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: calc(100svh - 56px); }
+.futureai-landing .login-layout { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .78fr); gap: 92px; align-items: center; padding: 36px 0 58px; }
+.futureai-landing .login-copy .eyebrow { margin-bottom: 20px; }
+.futureai-landing .login-title { margin: 0; font-family: var(--font-display); font-size: clamp(50px, 5.15vw, 76px); font-weight: 900; line-height: 1.045; letter-spacing: -.06em; }
+.futureai-landing .login-title .heavy { display: block; font-size: .98em; line-height: 1.06; letter-spacing: -.068em; }
+.futureai-landing .login-title .heavy em { position: relative; display: inline-block; font-style: normal; }
+.futureai-landing .login-title .heavy em::after { content: ""; position: absolute; left: 3px; right: 0; bottom: -7px; z-index: -1; height: 6px; border-radius: 50%; background: var(--lime); opacity: .9; transform: rotate(-1.2deg); }
+.futureai-landing .login-lead { max-width: 470px; margin-top: 25px; font-size: 15px; line-height: 1.85; color: rgba(17,19,15,.62); }
+.futureai-landing .login-proof { margin-top: 25px; }
+.futureai-landing .login-card { position: relative; padding: 27px 30px 22px; border: 1px solid rgba(17,19,15,.13); border-radius: 28px; background: rgba(251,250,245,.95); box-shadow: 0 34px 64px -44px rgba(17,19,15,.45), 0 2px 8px rgba(17,19,15,.035); }
+.futureai-landing .login-card::before { content: ""; position: absolute; right: 31px; top: -8px; width: 14px; height: 14px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px var(--paper); }
+.futureai-landing .login-card .eyebrow { margin-bottom: 15px; }
+.futureai-landing .login-card-title { margin: 0; font-family: var(--font-display); font-size: 29px; line-height: 1.2; font-weight: 900; letter-spacing: -.04em; }
+.futureai-landing .login-card-sub { margin-top: 7px; font-size: 12px; color: rgba(17,19,15,.5); }
+.futureai-landing .login-form { margin-top: 22px; display: flex; flex-direction: column; gap: 14px; }
+.futureai-landing .login-field { display: flex; flex-direction: column; gap: 7px; }
+.futureai-landing .login-field label { font-size: 11.5px; font-weight: 650; color: rgba(17,19,15,.8); }
+.futureai-landing .login-field input { width: 100%; height: 46px; border: 1px solid rgba(17,19,15,.16); border-radius: 13px; outline: none; background: rgba(244,241,232,.65); padding: 0 14px; font-size: 13px; color: var(--ink); transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease; }
+.futureai-landing .login-field input::placeholder { color: rgba(17,19,15,.33); }
+.futureai-landing .login-field input:focus { border-color: rgba(17,19,15,.48); background: #fffdf7; box-shadow: 0 0 0 3px rgba(201,239,98,.45); }
+.futureai-landing .login-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; margin-top: 4px; border: 0; border-radius: 14px; background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 650; cursor: pointer; transition: transform .2s ease, background-color .2s ease; }
+.futureai-landing .login-submit:hover { transform: translateY(-1px); background: #000; }
+.futureai-landing .login-submit svg { width: 15px; height: 15px; }
+.futureai-landing .login-note { margin-top: 20px; padding: 13px 14px 12px; border: 1px solid rgba(17,19,15,.09); border-radius: 15px; background: rgba(201,239,98,.22); }
+.futureai-landing .login-note strong { display: block; font-size: 11.5px; font-weight: 650; margin-bottom: 3px; }
+.futureai-landing .login-note p { font-size: 10.5px; line-height: 1.65; color: rgba(17,19,15,.55); }
+.futureai-landing .login-note a { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 650; border-bottom: 1px solid rgba(17,19,15,.27); }
+.futureai-landing .login-back { display: block; text-align: center; margin-top: 16px; font-size: 10.5px; color: rgba(17,19,15,.45); }
+.futureai-landing .login-back:hover { color: var(--ink); }
+
+/* ─────────────── Console / 控制台 ─────────────── */
+.futureai-landing .console-page { position: relative; isolation: isolate; }
+.futureai-landing .console-page::before { content: ""; position: absolute; z-index: -2; width: 500px; height: 500px; right: -160px; top: -230px; background: radial-gradient(circle, rgba(201,239,98,.27), transparent 66%); pointer-events: none; }
+.futureai-landing .console-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 30px; align-items: start; padding-top: 24px; padding-bottom: 12px; }
+.futureai-landing .console-side-inner { position: sticky; top: 74px; border: 1px solid var(--line); border-radius: 24px; padding: 17px 11px 13px; background: rgba(251,250,245,.7); box-shadow: 0 20px 38px -36px rgba(17,19,15,.3); }
+.futureai-landing .console-side-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 0 8px 13px; border-bottom: 1px solid rgba(17,19,15,.1); }
+.futureai-landing .console-side-head .eyebrow { margin: 0 0 5px; font-size: 7px; letter-spacing: .14em; }
+.futureai-landing .console-side-head h2 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 900; letter-spacing: -.045em; }
+.futureai-landing .side-collapse { width: 27px; height: 27px; border: 1px solid rgba(17,19,15,.13); border-radius: 9px; background: rgba(255,255,255,.3); display: grid; place-items: center; font-family: var(--font-mono); font-size: 13px; color: rgba(17,19,15,.55); }
+.futureai-landing .console-group { padding-top: 15px; }
+.futureai-landing .console-group-label { margin: 0 8px 5px; font-family: var(--font-mono); font-size: 7px; letter-spacing: .15em; color: rgba(17,19,15,.34); text-transform: uppercase; }
+.futureai-landing .console-link { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 9px; border-radius: 10px; font-size: 11.5px; color: rgba(17,19,15,.58); }
+.futureai-landing .console-link .idx { width: 16px; font-family: var(--font-mono); font-size: 7px; letter-spacing: .02em; opacity: .42; }
+.futureai-landing .console-link:hover { background: rgba(255,255,255,.45); color: var(--ink); }
+.futureai-landing .console-link.active { background: var(--ink); color: var(--paper); font-weight: 650; }
+.futureai-landing .console-link.active .idx { color: var(--lime); opacity: .9; }
+.futureai-landing .console-help { margin-top: 18px; padding: 13px 12px 12px; border-radius: 15px; background: var(--lime); color: var(--ink); }
+.futureai-landing .console-help .eyebrow { margin: 0 0 6px; font-size: 7px; color: rgba(17,19,15,.57); }
+.futureai-landing .console-help p { font-family: var(--font-display); font-size: 12.5px; font-weight: 700; line-height: 1.5; }
+.futureai-landing .console-help a { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 10px; font-weight: 650; border-bottom: 1px solid rgba(17,19,15,.34); padding-bottom: 2px; }
+.futureai-landing .console-main { min-width: 0; padding-top: 9px; }
+.futureai-landing .console-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 23px; }
+.futureai-landing .console-head .eyebrow { margin-bottom: 12px; }
+.futureai-landing .console-title { margin: 0; font-family: var(--font-display); font-size: 46px; line-height: 1.05; font-weight: 900; letter-spacing: -.06em; }
+.futureai-landing .console-sub { margin-top: 7px; font-size: 12.5px; color: rgba(17,19,15,.5); }
+.futureai-landing .console-new { height: 42px; padding: 0 16px; border-radius: 12px; gap: 7px; font-size: 12px; }
+.futureai-landing .console-new svg { width: 14px; height: 14px; }
+.futureai-landing .console-tip { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 17px; padding: 12px 15px; border-radius: 15px; background: rgba(183,204,255,.33); border: 1px solid rgba(17,19,15,.08); font-size: 11px; line-height: 1.65; color: rgba(17,19,15,.55); }
+.futureai-landing .console-tip b { color: var(--ink); font-weight: 650; }
+.futureai-landing .console-tip .dot2 { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); margin-top: 6px; flex: none; }
+.futureai-landing .keys-card { overflow: hidden; border: 1px solid var(--line); border-radius: 22px; background: rgba(251,250,245,.92); box-shadow: 0 22px 46px -36px rgba(17,19,15,.3); }
+.futureai-landing .keys-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 18px; border-bottom: 1px solid rgba(17,19,15,.1); font-size: 10.5px; color: rgba(17,19,15,.5); }
+.futureai-landing .keys-toolbar b { color: var(--ink); font-weight: 650; }
+.futureai-landing .keys-toolbar .hint { font-family: var(--font-mono); font-size: 8px; letter-spacing: .04em; opacity: .5; }
+.futureai-landing .keys-table { width: 100%; border-collapse: collapse; text-align: left; }
+.futureai-landing .keys-table th { padding: 11px 16px; border-bottom: 1px solid rgba(17,19,15,.1); font-family: var(--font-mono); font-size: 7.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: rgba(17,19,15,.37); white-space: nowrap; }
+.futureai-landing .keys-table td { padding: 15px 16px; border-bottom: 1px solid rgba(17,19,15,.085); vertical-align: middle; }
+.futureai-landing .keys-table tbody tr:last-child td { border-bottom: 0; }
+.futureai-landing .keys-table tbody tr:hover { background: rgba(201,239,98,.12); }
+.futureai-landing .key-name { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.futureai-landing .key-name .key-ico { width: 27px; height: 27px; display: grid; place-items: center; border: 1px solid rgba(17,19,15,.11); border-radius: 8px; background: rgba(255,255,255,.45); font-family: var(--font-mono); font-size: 8px; color: rgba(17,19,15,.5); }
+.futureai-landing .key-code { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 8px; border: 1px solid rgba(17,19,15,.09); border-radius: 7px; background: rgba(17,19,15,.045); font-family: var(--font-mono); font-size: 10px; color: rgba(17,19,15,.62); }
+.futureai-landing .key-date { font-family: var(--font-mono); font-size: 9.5px; color: rgba(17,19,15,.48); white-space: nowrap; }
+.futureai-landing .key-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; white-space: nowrap; }
+.futureai-landing .key-actions button { padding: 0; border: 0; background: transparent; font-size: 10px; font-weight: 600; color: rgba(17,19,15,.58); }
+.futureai-landing .key-actions button:hover { color: var(--ink); text-decoration: underline; underline-offset: 3px; }
+.futureai-landing .key-actions .danger { color: #9a4c3a; }
+.futureai-landing .keys-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 16px; border-top: 1px solid rgba(17,19,15,.1); font-size: 9.5px; color: rgba(17,19,15,.38); }
+.futureai-landing .keys-foot span:last-child { font-family: var(--font-mono); font-size: 8px; }
+
+/* Basic responsive guards for the concept boards */
+@media (max-width: 1080px) {
+  .futureai-landing .model-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .futureai-landing .catalog-body { grid-template-columns: 236px minmax(0, 1fr); gap: 30px; }
+  .futureai-landing .docs-layout { gap: 30px; }
+  .futureai-landing .login-layout { gap: 48px; }
+}
+@media (max-width: 860px) {
+  .futureai-landing .catalog-top { align-items: flex-start; }
+  .futureai-landing .catalog-stats { display: none; }
+  .futureai-landing .catalog-body { grid-template-columns: 1fr; }
+  .futureai-landing .catalog-filter { position: static; }
+  .futureai-landing .docs-layout { grid-template-columns: 1fr; }
+  .futureai-landing .docs-side { display: none; }
+  .futureai-landing .login-layout { grid-template-columns: 1fr; gap: 36px; padding-top: 24px; }
+  .futureai-landing .login-copy .eyebrow { margin-bottom: 14px; }
+  .futureai-landing .login-title { font-size: clamp(42px, 10vw, 62px); }
+  .futureai-landing .console-layout { grid-template-columns: 1fr; }
+  .futureai-landing .console-side-inner { position: static; display: none; }
+  .futureai-landing .console-head { align-items: flex-start; flex-direction: column; }
+  .futureai-landing .keys-table th:nth-child(3), .futureai-landing .keys-table td:nth-child(3) { display: none; }
+  .futureai-landing .sw-footer .wrap { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 600px) {
+  .futureai-landing .model-grid { grid-template-columns: 1fr; }
+  .futureai-landing .catalog-title { font-size: 57px; }
+  .futureai-landing .docs-title { font-size: 42px; }
+  .futureai-landing .login-card { padding: 24px 20px 20px; }
+  .futureai-landing .keys-table th:nth-child(3), .futureai-landing .keys-table td:nth-child(3) { display: none; }
+  .futureai-landing .key-code { max-width: 150px; }
+}
+
+.futureai-landing .login-error{border:1px solid rgba(155,69,54,.26);border-radius:12px;background:rgba(155,69,54,.08);padding:10px 12px;font-size:12px;line-height:1.6;color:#8c3f2d}
+.futureai-landing .login-submit:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.futureai-landing .login-submit svg{width:15px;height:15px}
+
+/* Existing article blocks in the paper docs shell */
+.futureai-landing .docs-breadcrumb span{opacity:1}
+.futureai-landing .docs-breadcrumb .sep{opacity:.35}
+.futureai-landing .docs-mobile-nav{display:none;gap:8px;overflow-x:auto;margin-bottom:24px;padding-bottom:4px;scrollbar-width:none}
+.futureai-landing .docs-mobile-nav::-webkit-scrollbar{display:none}
+.futureai-landing .docs-mobile-nav a{flex:none;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:11.5px;color:rgba(17,19,15,.58);white-space:nowrap}
+.futureai-landing .docs-mobile-nav a.active{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.futureai-landing .docs-pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:32px;padding-top:22px;border-top:1px solid rgba(17,19,15,.13)}
+.futureai-landing .docs-pager .docs-next{min-width:0}
+.futureai-landing .docs-pager .docs-next.docs-prev{grid-column:1;text-align:left}
+.futureai-landing .docs-pager .docs-next:not(.docs-prev){grid-column:2;text-align:right}
+.futureai-landing .docs-article .doc-h2{margin:28px 0 9px;padding:24px 0 0;border-top:1px solid rgba(17,19,15,.13);border-bottom:0;font-family:var(--font-display);font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-.035em}
+.futureai-landing .docs-article .doc-h3{margin-top:22px;font-size:14px;font-weight:650}
+.futureai-landing .docs-article .doc-p{margin-top:10px;font-size:14px;line-height:1.9;color:rgba(17,19,15,.67)}
+.futureai-landing .docs-article .doc-ul{margin-top:10px;padding-left:20px;color:rgba(17,19,15,.62);font-size:13.5px;line-height:1.8}
+.futureai-landing .docs-article .doc-ul li::marker{color:var(--lime-deep)}
+.futureai-landing .docs-article .doc-callout{margin-top:16px;border-color:rgba(17,19,15,.11);border-radius:17px;background:rgba(201,239,98,.25);padding:15px 17px;color:rgba(17,19,15,.68)}
+.futureai-landing .docs-article .doc-callout > svg{color:var(--ink)}
+.futureai-landing .docs-article .doc-callout-warning{border-color:rgba(155,69,54,.22);background:rgba(155,69,54,.06)}
+.futureai-landing .docs-article .doc-callout-warning > svg{color:#9b4536}
+@media (max-width:860px){
+  .futureai-landing .docs-mobile-nav{display:flex}
+  .futureai-landing .docs-pager{grid-template-columns:1fr}
+  .futureai-landing .docs-pager .docs-next:not(.docs-prev){grid-column:1}
+}
+
+/* Pricing implementation: filter toggle + responsive/mobile-only controls */
+.futureai-landing .catalog-filter-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0 0 10px;padding:0;border:0;background:transparent;color:rgba(17,19,15,.83);font-family:var(--font-sans);font-size:11px;font-weight:650;text-align:left;cursor:pointer}
+.futureai-landing .catalog-filter-toggle:hover{color:var(--ink)}
+.futureai-landing .catalog-filter-toggle svg{width:12px;height:12px;opacity:.42}
+.futureai-landing .catalog-reset:disabled{opacity:.35;cursor:not-allowed}
+.futureai-landing .catalog-search-clear{position:absolute;right:12px;top:50%;transform:translateY(-50%);height:28px;padding:0 8px;border:0;border-radius:8px;background:transparent;font-size:11px;color:rgba(17,19,15,.48)}
+.futureai-landing .catalog-search-clear:hover{background:rgba(201,239,98,.32);color:var(--ink)}
+.futureai-landing .catalog-mobile-filter{display:none;height:32px;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.3);padding:0 10px;font-size:11px;color:rgba(17,19,15,.62)}
+.futureai-landing .catalog-mobile-filter:hover{background:rgba(255,255,255,.6);color:var(--ink)}
+.futureai-landing .mc-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.futureai-landing .model-list{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:rgba(251,250,245,.9)}
+.futureai-landing .model-list table{width:100%;border-collapse:collapse}
+.futureai-landing .model-list th{padding:12px 14px;font-family:var(--font-mono);font-size:8px;letter-spacing:.1em;font-weight:500;color:rgba(17,19,15,.42);text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+.futureai-landing .model-list td{padding:13px 14px;border-bottom:1px solid rgba(17,19,15,.08);font-size:12px;vertical-align:middle}
+.futureai-landing .model-list tbody tr:last-child td{border-bottom:0}
+.futureai-landing .model-list tbody tr{cursor:pointer}
+.futureai-landing .model-list tbody tr:hover{background:rgba(201,239,98,.12)}
+@media (max-width:1279px){
+  .futureai-landing .catalog-body{grid-template-columns:1fr;gap:0}
+  .futureai-landing .catalog-filter-desktop{display:none}
+  .futureai-landing .catalog-mobile-filter{display:inline-flex}
+}
+@media (max-width:1279px){
+  .futureai-landing .catalog-filter-in-drawer{position:static;border:0;box-shadow:none;background:transparent;padding:0;border-radius:0}
+}
+
+.futureai-landing .model-card{cursor:pointer}
+.futureai-landing .mc-link{width:100%;padding:11px 0 0;border:0;background:transparent;cursor:pointer;font-family:inherit;text-align:left}
+.futureai-landing .catalog-search-clear svg{width:10px;height:10px}
+
+/* Console shell: responsive collapse + existing page-fill support */
+.futureai-landing .console-side-head .side-collapse svg{width:14px;height:14px}
+.futureai-landing .console-collapsed{grid-template-columns:58px minmax(0,1fr)}
+.futureai-landing .console-side-collapsed{padding:12px 6px 10px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.futureai-landing .console-rail{display:flex;flex-direction:column;align-items:center;gap:4px}
+.futureai-landing .console-rail-link{display:grid;place-items:center;width:32px;height:30px;border-radius:8px;font-family:var(--font-mono);font-size:7px;letter-spacing:.01em;color:rgba(17,19,15,.5)}
+.futureai-landing .console-rail-link:hover{background:rgba(255,255,255,.55);color:var(--ink)}
+.futureai-landing .console-rail-link.active{background:var(--ink);color:var(--lime)}
+.futureai-landing .console-outlet{min-width:0}
+.futureai-landing .console-layout:has([data-page-fill]){height:calc(100svh - 56px);min-height:0;overflow:hidden}
+.futureai-landing .console-layout:has([data-page-fill]) .console-main{display:flex;min-height:0;height:100%;flex-direction:column}
+.futureai-landing .console-layout:has([data-page-fill]) .console-outlet{min-height:0;height:100%;display:flex;flex-direction:column}
+@media (max-width:1279px){
+  .futureai-landing .console-layout{grid-template-columns:1fr;gap:0}
+  .futureai-landing .console-side{display:none}
+}
+@media (max-width:760px){
+  .futureai-landing .console-layout:has([data-page-fill]){height:calc(100svh - 66px)}
+}
+
+/* Console page content: paper page titles and data-dense table spacing */
+.futureai-landing .console-main h2.text-2xl{font-family:var(--font-display);font-size:clamp(34px,3vw,44px);line-height:1.05;letter-spacing:-.055em;font-weight:900}
+.futureai-landing .console-main h2.text-2xl + p{margin-top:7px;font-size:12.5px;color:rgba(17,19,15,.48)}
+.futureai-landing .console-main thead th{white-space:nowrap}
+.futureai-landing .console-layout.console-wide{width:min(1520px,calc(100% - 64px))}
+.futureai-landing .console-main .rounded-xl.border{border-color:var(--line)}
+
+/* Keep table action labels and role badges readable on data-dense admin pages. */
+.futureai-landing .console-main table td .inline-flex,
+.futureai-landing .console-main table td button { white-space: nowrap; }
+.futureai-landing .console-wide .console-main table td:last-child > div { flex-wrap: wrap; }
+
+.futureai-landing .console-hint{display:flex;align-items:center;gap:10px;margin-top:-8px;border:1px solid rgba(17,19,15,.09);border-radius:15px;background:rgba(183,204,255,.3);padding:12px 15px;font-size:12px;line-height:1.6;color:rgba(17,19,15,.64)}
+.futureai-landing .console-hint > svg{color:rgba(17,19,15,.5)}
+
+@media (max-width:760px){.futureai-landing .console-layout.console-wide{width:calc(100% - 32px)}}
+
+/* ============================================================
+   Unified left sidebars — approved Sidebar Proposal A
+   ============================================================ */
+.futureai-landing .side-panel{
+  position:sticky;
+  top:74px;
+  border:1px solid var(--line);
+  border-radius:24px;
+  padding:17px 12px 14px;
+  background:rgba(251,250,245,.75);
+  box-shadow:0 20px 38px -36px rgba(17,19,15,.32);
+}
+.futureai-landing .side-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:8px;
+  padding:0 8px 12px;
+  border-bottom:1px solid rgba(17,19,15,.1);
+}
+.futureai-landing .side-head .eyebrow{
+  margin:0 0 4px;
+  gap:6px;
+  font-size:7px;
+  line-height:1.1;
+  letter-spacing:.14em;
+}
+.futureai-landing .side-head .eyebrow .dot{
+  width:5px;
+  height:5px;
+  box-shadow:0 0 0 3px rgba(201,239,98,.25);
+}
+.futureai-landing .side-head h2{
+  margin:0;
+  font-family:var(--font-display);
+  font-size:22px;
+  line-height:1.15;
+  font-weight:900;
+  letter-spacing:-.045em;
+}
+.futureai-landing .side-head .side-collapse,
+.futureai-landing .side-head .catalog-reset{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  height:27px;
+  min-width:27px;
+  padding:0 8px;
+  border:1px solid rgba(17,19,15,.12);
+  border-radius:9px;
+  background:rgba(255,255,255,.25);
+  font-family:var(--font-sans);
+  font-size:9.5px;
+  color:rgba(17,19,15,.55);
+  white-space:nowrap;
+}
+.futureai-landing .side-head .side-collapse{padding:0;width:27px}
+.futureai-landing .side-head .side-collapse:hover,
+.futureai-landing .side-head .catalog-reset:hover:not(:disabled){background:rgba(255,255,255,.55);color:var(--ink)}
+.futureai-landing .side-head + .docs-group,
+.futureai-landing .side-head + .console-group{padding-top:13px}
+.futureai-landing .side-head + .catalog-filter-group{margin-top:0;padding-top:13px;border-top:0}
+.futureai-landing .console-group-label,
+.futureai-landing .docs-group h3{margin:0 8px 6px;padding:0;font-family:var(--font-mono);font-size:7.5px;font-weight:500;letter-spacing:.13em;line-height:1.4;text-transform:uppercase;color:rgba(17,19,15,.36)}
+.futureai-landing .catalog-filter-toggle{width:calc(100% - 16px);margin:0 8px 6px;font-family:var(--font-mono);font-size:7.5px;font-weight:500;letter-spacing:.13em;line-height:1.4;text-transform:uppercase;color:rgba(17,19,15,.36)}
+.futureai-landing .catalog-filter-toggle:hover{color:var(--ink)}
+.futureai-landing .console-link:hover,
+.futureai-landing .docs-link:hover,
+.futureai-landing .console-rail-link:hover{background:rgba(201,239,98,.18);color:var(--ink)}
+.futureai-landing .console-link.active,
+.futureai-landing .console-rail-link.active{background:var(--lime);color:var(--ink);font-weight:650}
+.futureai-landing .console-link.active .idx{color:var(--ink);opacity:.72}
+.futureai-landing .docs-link{padding:0 9px;gap:8px;font-size:11.5px}
+.futureai-landing .docs-link.active{box-shadow:none}
+.futureai-landing .docs-mobile-nav a.active{background:var(--lime);border-color:rgba(17,19,15,.1);color:var(--ink);font-weight:650}
+.futureai-landing .side-note{margin:18px 2px 0;padding:13px 12px 12px;border:1px solid var(--line);border-radius:16px;background:rgba(251,250,245,.66)}
+.futureai-landing .side-note .eyebrow{margin:0 0 6px;gap:5px;font-size:7px;line-height:1.1;letter-spacing:.14em;color:rgba(17,19,15,.46)}
+.futureai-landing .side-note .eyebrow .dot{width:5px;height:5px;box-shadow:0 0 0 3px rgba(201,239,98,.25)}
+.futureai-landing .side-note strong{display:block;font-size:12px;font-weight:650;line-height:1.45;letter-spacing:-.01em;color:var(--ink)}
+.futureai-landing .side-note p{margin:2px 0 0;font-size:10.5px;line-height:1.65;color:rgba(17,19,15,.52)}
+.futureai-landing .side-note a{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding-bottom:2px;border-bottom:1px solid rgba(17,19,15,.25);color:var(--ink);font-size:10.5px;font-weight:650;text-decoration:none}
+.futureai-landing .catalog-filter-in-drawer.side-panel{position:static;border:0;border-radius:0;padding:0;background:transparent;box-shadow:none}
+
+/* Stretch the two wrapper grid items so their sticky sidebar children can actually travel down the full content column. */
+.futureai-landing .docs-side,
+.futureai-landing .console-side{align-self:stretch}

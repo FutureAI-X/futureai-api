@@ -1,7 +1,7 @@
 /* Homepage paper-theme styles, scoped from the approved 30 concept. */
 
   .futureai-landing{
-    --paper:#f4f1e8; --paper-soft:#fbfaf5; --ink:#11130f; --muted:#62675e;
+    --paper:#f4f1e8; --paper-soft:#fbfaf5; --ink:#11130f; --ink-muted:#62675e;
     --line:rgba(17,19,15,.13); --lime:#c9ef62; --lime-deep:#b7df4f;
     --sky:#b7ccff; --orange:#ff9464;
     --font-sans:'Public Sans','Noto Sans SC','Microsoft YaHei','PingFang SC',sans-serif;
@@ -11,16 +11,18 @@
   .futureai-landing, .futureai-landing *{box-sizing:border-box}
   .futureai-landing{scroll-behavior:smooth}
   .futureai-landing{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-  .futureai-landing h1, .futureai-landing h2, .futureai-landing h3{font-family:var(--font-display)}
-  .futureai-landing a{color:inherit;text-decoration:none}
-  .futureai-landing p{margin:0}
-  .futureai-landing ul{margin:0;padding:0;list-style:none}
+  @layer base {
+    .futureai-landing h1, .futureai-landing h2, .futureai-landing h3{font-family:var(--font-display)}
+    .futureai-landing a{color:inherit;text-decoration:none}
+    .futureai-landing p{margin:0}
+    .futureai-landing ul{margin:0;padding:0;list-style:none}
+  }
   .futureai-landing ::selection{background:var(--lime);color:var(--ink)}
-  .futureai-landing .page{position:relative;overflow:hidden;background:var(--paper)}
+  .futureai-landing .page{position:relative;overflow:clip;background:var(--paper)}
   .futureai-landing .wrap{width:min(1260px,calc(100% - 64px));margin:0 auto}
   .futureai-landing .mono{font-family:var(--font-mono)}
   .futureai-landing .heavy{font-family:var(--font-display);font-weight:900;letter-spacing:-.05em}
-  .futureai-landing .muted{color:var(--muted)}
+  .futureai-landing .muted{color:var(--ink-muted)}
 
   /* Header */
   .futureai-landing .topbar{height:56px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:5}
@@ -122,7 +124,7 @@
   .futureai-landing .section-title{margin:0;font-size:50px;line-height:1.12;letter-spacing:-.052em;font-weight:900}
   .futureai-landing .section-title .heavy{font-weight:900;letter-spacing:-.06em}
   .futureai-landing .section-head{display:grid;grid-template-columns:1.22fr .78fr;gap:65px;align-items:end;margin-bottom:42px}
-  .futureai-landing .section-lead{font-size:13.5px;line-height:1.85;color:var(--muted);max-width:370px;margin-bottom:3px}
+  .futureai-landing .section-lead{font-size:13.5px;line-height:1.85;color:var(--ink-muted);max-width:370px;margin-bottom:3px}
 
   /* Bento */
   .futureai-landing .bento{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
@@ -240,7 +242,7 @@
   .futureai-landing .suite-meta .arrow{display:grid;place-items:center;width:24px;height:24px;border:1px solid rgba(17,19,15,.14);border-radius:50%;color:rgba(17,19,15,.55)}
   .futureai-landing .suite-meta .arrow svg{width:12px;height:12px}
   .futureai-landing .suite-body h3{margin:11px 0 7px;font-size:21px;letter-spacing:-.04em;font-weight:700}
-  .futureai-landing .suite-body p{font-size:12px;line-height:1.74;color:var(--muted);margin-bottom:18px}
+  .futureai-landing .suite-body p{font-size:12px;line-height:1.74;color:var(--ink-muted);margin-bottom:18px}
   .futureai-landing .suite-link{margin-top:auto;width:fit-content;padding-bottom:4px;border-bottom:1px solid rgba(17,19,15,.3);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
   .futureai-landing .suite-link svg{width:12px;height:12px}
   .futureai-landing .suite-visual img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

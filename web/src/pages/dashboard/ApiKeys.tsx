@@ -8,6 +8,7 @@ import {
   Loader2,
   Key,
   X,
+  Info,
 } from 'lucide-react'
 import { decryptWithKey } from '../../lib/crypto'
 import {
@@ -171,8 +172,13 @@ export function ApiKeys() {
           className='bg-primary hover:bg-primary/90 inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium text-white transition-colors'
         >
           <Plus className='size-4' />
-          新建 Key
+          新建 API Key
         </button>
+      </div>
+
+      <div className='console-hint'>
+        <Info className='size-4 shrink-0' aria-hidden='true' />
+        <span>API Key 是连接 FutureAI 平台与客户端的凭证，请妥善保管、不要分享给他人。</span>
       </div>
 
       {/* 表格 */}

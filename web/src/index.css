@@ -1,40 +1,50 @@
 @import 'tailwindcss';
 
 /* ── CSS Variables (matching New API theme) ── */
+/* 全站纸感主题 —— 与首页同一套 token */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0.017 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0.017 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0.017 285.823);
-  --primary: oklch(0.45 0.18 264.376);
-  --primary-foreground: oklch(0.985 0.002 247.839);
-  --secondary: oklch(0.97 0.004 264.542);
-  --secondary-foreground: oklch(0.205 0.015 285.823);
-  --muted: oklch(0.97 0.004 264.542);
-  --muted-foreground: oklch(0.556 0.019 285.823);
-  --accent: oklch(0.97 0.004 264.542);
-  --accent-foreground: oklch(0.205 0.015 285.823);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.007 264.542);
-  --input: oklch(0.922 0.007 264.542);
-  --ring: oklch(0.45 0.18 264.376);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 247.839);
-  --sidebar-foreground: oklch(0.145 0.017 285.823);
-  --sidebar-primary: oklch(0.205 0.015 285.823);
-  --sidebar-primary-foreground: oklch(0.985 0.002 247.839);
-  --sidebar-accent: oklch(0.97 0.004 264.542);
-  --sidebar-accent-foreground: oklch(0.205 0.015 285.823);
-  --sidebar-border: oklch(0.922 0.007 264.542);
-  --sidebar-ring: oklch(0.45 0.18 264.376);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+  --background: #f4f1e8;
+  --foreground: #11130f;
+  --card: #fbfaf5;
+  --card-foreground: #11130f;
+  --popover: #fbfaf5;
+  --popover-foreground: #11130f;
+  --primary: #11130f;
+  --primary-foreground: #f4f1e8;
+  --secondary: #ebe6d8;
+  --secondary-foreground: #11130f;
+  --muted: #e9e4d6;
+  --muted-foreground: #62675e;
+  --accent: #e8f2c9;
+  --accent-foreground: #11130f;
+  --destructive: #9b4536;
+  --destructive-foreground: #fbfaf5;
+  --border: #d7d1c0;
+  --input: #d7d1c0;
+  --ring: #9bb63c;
+  --radius: 0.75rem;
+  --sidebar: #fbfaf5;
+  --sidebar-foreground: #11130f;
+  --sidebar-primary: #11130f;
+  --sidebar-primary-foreground: #f4f1e8;
+  --sidebar-accent: #e8f2c9;
+  --sidebar-accent-foreground: #11130f;
+  --sidebar-border: #d7d1c0;
+  --sidebar-ring: #9bb63c;
+  --chart-1: #c9ef62;
+  --chart-2: #b7ccff;
+  --chart-3: #ff9464;
+  --chart-4: #9bb63c;
+  --chart-5: #62675e;
+  --paper: #f4f1e8;
+  --paper-soft: #fbfaf5;
+  --ink: #11130f;
+  --line: rgba(17,19,15,.13);
+  --lime: #c9ef62;
+  --lime-deep: #b7df4f;
+  --sky: #b7ccff;
+  --orange: #ff9464;
+  --font-display: 'Noto Sans SC', 'Public Sans', 'Microsoft YaHei', 'PingFang SC', sans-serif;
 }
 
 .dark {
@@ -109,9 +119,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: 'Public Sans', sans-serif;
+  --font-sans: 'Public Sans', 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
   --font-serif: 'Lora', 'Noto Serif CJK SC', 'Source Han Serif CN', serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: 'IBM Plex Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 /* ── Base styles ── */
@@ -122,6 +132,15 @@
   html {
     overflow-x: hidden;
     overflow-y: auto;
+    /* Hide only the viewport scrollbar; overflow-y:auto keeps wheel / keyboard scrolling. */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
   body {
     background-color: var(--background);
@@ -131,12 +150,18 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scrollbar-width: none;
   }
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
 }
+
+::selection { background: var(--lime); color: var(--ink); }
+
+.site-page { padding-top: 56px; }
+@media (max-width: 760px) { .site-page { padding-top: 66px; } }
 
 /* ── Landing page scroll-triggered animations ── */
 @keyframes landing-fade-up {

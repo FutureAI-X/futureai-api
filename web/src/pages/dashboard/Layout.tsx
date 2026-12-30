@@ -2,9 +2,9 @@ import { useState, useEffect, useMemo } from 'react'
 import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom'
 import { User, Coins, PanelLeft, Users, Radio, Key, Box, Link2, Globe, FileText, History, Package, Rocket } from 'lucide-react'
 import { cn } from '../../lib/utils'
-import { Header } from '../../components/Header'
+import { SiteHeader } from '../../components/SiteHeader'
+import { SidebarNote } from '../../components/SidebarNote'
 
-// ── 主布局 ──
 export function DashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -63,6 +63,15 @@ export function DashboardLayout() {
     return nav
   }, [isRoot])
 
+  const wideLayout = location.pathname.startsWith('/dashboard/admin') || location.pathname.endsWith('/task-logs') || location.pathname.endsWith('/credit-logs')
+
+  let seq = 0
+  const numberedNav = sidebarNav.map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({ ...item, index: String(++seq).padStart(2, '0') })),
+  }))
+  const allItems = numberedNav.flatMap((group) => group.items)
+
   useEffect(() => {
     if (!localStorage.getItem('token')) {
       navigate('/login', { replace: true })
@@ -70,96 +79,81 @@ export function DashboardLayout() {
   }, [navigate])
 
   return (
-    <div className='bg-background text-foreground relative min-h-svh overflow-x-clip'>
-      <Header
-        leftExtra={
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className='hover:bg-muted size-8 rounded-lg transition-colors'
-          >
-            <PanelLeft className='mx-auto size-4' />
-          </button>
-        }
-      />
+    <div className='futureai-landing'>
+      <div className='page'>
+        <SiteHeader />
 
-      {/* ── 主体：侧边栏 + 内容 ── */}
-      <div className='flex pt-16'>
-        {/* 侧边栏 */}
-        <aside
-          className={cn(
-            'border-border/40 sticky top-16 z-30 h-[calc(100svh-4rem)] shrink-0 border-r transition-all duration-300',
-            sidebarOpen ? 'w-60' : 'w-12'
-          )}
-        >
-          {/* 展开状态：完整菜单 */}
-          {sidebarOpen && (
-            <nav className='flex h-full flex-col space-y-6 overflow-y-auto p-4'>
-              {sidebarNav.map((group) => (
-                <div key={group.group}>
-                  <h3 className='text-muted-foreground mb-2 px-2 text-[11px] font-semibold tracking-wider uppercase'>
-                    {group.group}
-                  </h3>
-                  <div className='space-y-0.5'>
-                    {group.items.map((item) => {
-                      const Icon = item.icon
-                      const isActive = location.pathname === item.href
-                      return (
-                        <Link
-                          key={item.href}
-                          to={item.href}
-                          className={cn(
-                            'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                            isActive
-                              ? 'bg-accent text-accent-foreground'
-                              : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-                          )}
-                        >
-                          <Icon className='size-4' />
-                          {item.title}
-                        </Link>
-                      )
-                    })}
+        <div className={cn('wrap console-layout', !sidebarOpen && 'console-collapsed', wideLayout && 'console-wide')}>
+          <aside className='console-side'>
+            {sidebarOpen ? (
+              <div className='console-side-inner side-panel'>
+                <div className='console-side-head side-head'>
+                  <div>
+                    <div className='eyebrow'><span className='dot'></span><span>Workspace</span></div>
+                    <h2>控制台</h2>
                   </div>
+                  <button
+                    type='button'
+                    className='side-collapse'
+                    onClick={() => setSidebarOpen(false)}
+                    aria-label='收起侧栏'
+                    title='收起侧栏'
+                  >
+                    <PanelLeft className='size-4' />
+                  </button>
                 </div>
-              ))}
-            </nav>
-          )}
 
-          {/* 收起状态：只显示图标 */}
-          {!sidebarOpen && (
-            <nav className='flex flex-col items-center gap-1 px-2 pt-2'>
-              {sidebarNav.flatMap((group) =>
-                group.items.map((item) => {
-                  const Icon = item.icon
-                  const isActive = location.pathname === item.href
-                  return (
+                {numberedNav.map((group) => (
+                  <div className='console-group' key={group.group}>
+                    <p className='console-group-label'>{group.group}</p>
+                    {group.items.map((item) => (
+                      <Link
+                        key={item.href}
+                        to={item.href}
+                        className={cn('console-link', location.pathname === item.href && 'active')}
+                      >
+                        <span className='idx'>{item.index}</span>
+                        {item.title}
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+
+                <SidebarNote kicker='Guide' title='第一次填 API Key？' to='/docs/api-key' action='查看使用指南'>看使用指南，三步开始创作。</SidebarNote>
+              </div>
+            ) : (
+              <div className='console-side-inner console-side-collapsed'>
+                <button
+                  type='button'
+                  className='side-collapse'
+                  onClick={() => setSidebarOpen(true)}
+                  aria-label='展开侧栏'
+                  title='展开侧栏'
+                >
+                  <PanelLeft className='size-4' />
+                </button>
+                <nav className='console-rail' aria-label='控制台导航'>
+                  {allItems.map((item) => (
                     <Link
                       key={item.href}
                       to={item.href}
-                      className={cn(
-                        'flex size-8 items-center justify-center rounded-lg transition-colors',
-                        isActive
-                          ? 'bg-accent text-accent-foreground'
-                          : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-                      )}
                       title={item.title}
+                      className={cn('console-rail-link', location.pathname === item.href && 'active')}
                     >
-                      <Icon className='size-4' />
+                      {item.index}
                     </Link>
-                  )
-                })
-              )}
-            </nav>
-          )}
-        </aside>
+                  ))}
+                </nav>
+              </div>
+            )}
+          </aside>
 
-        {/* 内容区 */}
-        <main className='min-w-0 flex-1'>
-          {/* data-page-fill：页面自己接管高度，内部滚动，整页不再出现滚动条 */}
-          <div className='has-[[data-page-fill]]:h-[calc(100svh-4rem)] has-[[data-page-fill]]:overflow-hidden w-full px-4 py-6 sm:px-6 lg:px-8'>
-            <Outlet />
-          </div>
-        </main>
+          <main className='console-main'>
+            <div className='console-outlet'>
+              <Outlet />
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   )

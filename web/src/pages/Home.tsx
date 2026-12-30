@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState, type AnchorHTMLAttributes } from 'react'
+import { useState, type AnchorHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
-import { HomeAccountMenu } from '../components/HomeAccountMenu'
+import { SiteHeader, readStoredUser, type SiteUser } from '../components/SiteHeader'
 import './Home.css'
-
-type StoredUser = { username: string; display_name?: string; role?: string }
 
 /** Internal links stay inside the HashRouter shell; external/hash links stay native. */
 function A({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
@@ -11,116 +9,14 @@ function A({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { href:
   return <a href={href} {...props} />
 }
 
-function readStoredUser(): StoredUser | null {
-  const token = localStorage.getItem('token')
-  const raw = localStorage.getItem('user')
-  if (!token || !raw) return null
-  try {
-    return JSON.parse(raw) as StoredUser
-  } catch {
-    localStorage.removeItem('token')
-    localStorage.removeItem('data_key')
-    localStorage.removeItem('user')
-    return null
-  }
-}
-
-type HomeHeaderProps = { user: StoredUser | null; loginHref: string }
-
-function HomeHeader({ user, loginHref }: HomeHeaderProps) {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
-  const headerRef = useRef<HTMLElement>(null)
-  const menuButtonRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const onPointerDown = (event: PointerEvent) => {
-      if (headerRef.current && !headerRef.current.contains(event.target as Node)) setMenuOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-        menuButtonRef.current?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [menuOpen])
-
-  useEffect(() => {
-    const onResize = () => { if (window.innerWidth > 760) setMenuOpen(false) }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  return (
-    <header className='home-header' ref={headerRef}>
-      <div className={`wrap topbar${scrolled ? ' is-scrolled' : ''}`}>
-      <A className='brand' href='/'>
-        <img className='brand-logo' src='/home/logo-mark-front.png' alt='' width='40' height='40' />
-        <span>FutureAI API</span>
-      </A>
-      <nav className='main-nav' aria-label='主导航'>
-        <A className='active' href='/' aria-current='page'>主页</A>
-        <A href='/dashboard/profile'>控制台</A>
-        <A href='/pricing'>模型广场</A>
-        <A href='/docs'>文档</A>
-      </nav>
-      <div className='nav-actions'>
-        {user ? (
-          <HomeAccountMenu user={user} />
-        ) : (
-          <A className='nav-login' href={loginHref}>登录 <span>→</span></A>
-        )}
-        <button
-          ref={menuButtonRef}
-          className='menu-btn'
-          type='button'
-          aria-label={menuOpen ? '关闭导航菜单' : '打开导航菜单'}
-          aria-expanded={menuOpen}
-          aria-controls='mobile-menu'
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span className='menu-bars' aria-hidden='true'><i></i><i></i></span>
-        </button>
-      </div>
-      <nav
-        className='mobile-menu'
-        id='mobile-menu'
-        aria-label='移动端导航'
-        hidden={!menuOpen}
-        onClick={() => setMenuOpen(false)}
-      >
-        <A className='active' href='/' aria-current='page'>主页</A>
-        <A href='/dashboard/profile'>控制台</A>
-        <A href='/pricing'>模型广场</A>
-        <A href='/docs'>文档</A>
-      </nav>
-      </div>
-    </header>
-  )
-}
-
 export function Home() {
-  const [user] = useState<StoredUser | null>(readStoredUser)
+  const [user] = useState<SiteUser | null>(readStoredUser)
   const loginHref = user ? '/dashboard/profile' : '/login'
 
   return (
     <div className='futureai-landing'>
       <div className='page'>
-        <HomeHeader user={user} loginHref={loginHref} />
+        <SiteHeader />
 
 <main>
     <section className="hero">
