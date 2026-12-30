@@ -16,8 +16,6 @@ body { min-height: 100vh; }
 
 /* ─────────────── Model plaza / 模型广场 ─────────────── */
 .futureai-landing .catalog-page { position: relative; isolation: isolate; padding-bottom: 8px; }
-.futureai-landing .catalog-page::before { content: ""; position: absolute; inset: 0; z-index: -3; pointer-events: none; background-image: linear-gradient(rgba(17,19,15,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(17,19,15,.05) 1px, transparent 1px); background-size: 72px 72px; -webkit-mask-image: radial-gradient(ellipse 75% 48% at 58% 0%, #000 15%, transparent 80%); mask-image: radial-gradient(ellipse 75% 48% at 58% 0%, #000 15%, transparent 80%); }
-.futureai-landing .catalog-page::after { content: ""; position: absolute; z-index: -2; inset: 0; pointer-events: none; background: radial-gradient(circle at 89% 4%, rgba(201,239,98,.45), transparent 28%), radial-gradient(circle at 7% 42%, rgba(183,204,255,.22), transparent 25%); }
 .futureai-landing .catalog-hero { padding-top: 39px; position: relative; }
 .futureai-landing .catalog-hero .eyebrow { margin-bottom: 13px; }
 .futureai-landing .catalog-top { display: flex; justify-content: space-between; gap: 36px; align-items: flex-end; flex-wrap: wrap; }
@@ -99,7 +97,6 @@ body { min-height: 100vh; }
 
 /* ─────────────── Documentation / 文档 ─────────────── */
 .futureai-landing .docs-page { position: relative; isolation: isolate; padding: 38px 0 10px; }
-.futureai-landing .docs-page::before { content: ""; position: absolute; z-index: -2; width: 760px; height: 520px; right: -260px; top: -240px; background: radial-gradient(ellipse, rgba(201,239,98,.3), transparent 67%); pointer-events: none; }
 .futureai-landing .docs-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 30px; align-items: start; }
 .futureai-landing .docs-side { min-width: 0; }
 .futureai-landing .docs-side-inner { position: sticky; top: 74px; }
@@ -430,6 +427,31 @@ body { min-height: 100vh; }
 .futureai-landing .side-note a{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding-bottom:2px;border-bottom:1px solid rgba(17,19,15,.25);color:var(--ink);font-size:10.5px;font-weight:650;text-decoration:none}
 .futureai-landing .catalog-filter-in-drawer.side-panel{position:static;border:0;border-radius:0;padding:0;background:transparent;box-shadow:none}
 
-/* Stretch the two wrapper grid items so their sticky sidebar children can actually travel down the full content column. */
-.futureai-landing .docs-side,
-.futureai-landing .console-side{align-self:stretch}
+/* The grid items themselves are sticky (same model as .catalog-filter); their inner panels stay in normal flow. */
+.futureai-landing .console-side,
+.futureai-landing .docs-side{position:sticky;top:74px;align-self:start}
+.futureai-landing .console-side-inner,
+.futureai-landing .docs-side-inner{position:static;top:auto}
+
+/* Shared page backdrop copied from the homepage hero: same grid + lime/blue glow on every page. */
+.futureai-landing .site-backdrop{position:absolute;z-index:-1;left:0;right:0;top:56px;height:569px;isolation:isolate;pointer-events:none}
+.futureai-landing .site-backdrop-grid{position:absolute;inset:0;z-index:-3;background-image:linear-gradient(rgba(17,19,15,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(17,19,15,.055) 1px,transparent 1px);background-size:72px 72px;-webkit-mask-image:radial-gradient(ellipse 76% 82% at 58% 42%,#000 10%,transparent 76%);mask-image:radial-gradient(ellipse 76% 82% at 58% 42%,#000 10%,transparent 76%)}
+.futureai-landing .site-backdrop-lime{position:absolute;z-index:-2;width:760px;height:760px;right:-170px;top:-250px;background:radial-gradient(circle,rgba(201,239,98,.58) 0,rgba(201,239,98,0) 68%);filter:blur(8px)}
+.futureai-landing .site-backdrop-blue{position:absolute;z-index:-2;width:420px;height:420px;left:-180px;top:280px;background:radial-gradient(circle,rgba(160,192,255,.27) 0,rgba(160,192,255,0) 70%)}
+@media (max-width:760px){.futureai-landing .site-backdrop{top:64px;height:666px}}
+
+/* All console routes share the same content width (formerly admin/logs were wider than the rest). */
+.futureai-landing .catalog-page .wrap{width:min(1400px,calc(100% - 64px))}
+@media (max-width:760px){.futureai-landing .catalog-page .wrap{width:calc(100% - 32px)}}
+@media (min-width:1321px){.futureai-landing .model-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* data-page-fill pages are exact-viewport layouts: their .console-layout is the scroll container for internal tables,
+   so a sticky sidebar would be offset at scroll 0. Use normal flow there and let a too-tall sidebar scroll inside itself. */
+.futureai-landing .console-layout:has([data-page-fill]) .console-side{
+  position:static;
+  top:auto;
+  max-height:calc(100svh - 92px);
+  overflow-y:auto;
+  scrollbar-width:none;
+}
+.futureai-landing .console-layout:has([data-page-fill]) .console-side::-webkit-scrollbar{display:none}

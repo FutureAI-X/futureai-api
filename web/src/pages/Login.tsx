@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SiteHeader } from '../components/SiteHeader'
+import { SiteBackdrop } from '../components/SiteBackdrop'
 
 export function Login() {
   const navigate = useNavigate()
@@ -46,19 +47,17 @@ export function Login() {
     <div className='futureai-landing'>
       <div className='page'>
         <SiteHeader />
+        <SiteBackdrop />
         <main className='login-page'>
-          <div className='hero-grid-bg'></div>
-          <div className='hero-glow-lime'></div>
-          <div className='hero-glow-blue'></div>
           <div className='wrap login-layout'>
             <section className='login-copy'>
               <div className='eyebrow'><span className='dot'></span><span>Welcome back</span><span className='slash'>/</span><span>账号登录</span></div>
               <h1 className='login-title'><span className='heavy'><em>欢迎回来，</em></span>继续你的创作。</h1>
-              <p className='login-lead'>登录你的 FutureAI 账号，回到图像、视频与声音的三款桌面应用。</p>
+              <p className='login-lead'>登录你的 FutureAI 账号，回到图像、视频与声音的桌面应用。</p>
               <ul className='proof login-proof'>
                 <li><span className='check'><svg viewBox='0 0 12 12' fill='none' stroke='currentColor' strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round'><path d='m2.5 6.2 2.1 2.1 4.9-4.9'/></svg></span>一个账号通用</li>
                 <li><span className='check'><svg viewBox='0 0 12 12' fill='none' stroke='currentColor' strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round'><path d='m2.5 6.2 2.1 2.1 4.9-4.9'/></svg></span>同一份积分</li>
-                <li><span className='check'><svg viewBox='0 0 12 12' fill='none' stroke='currentColor' strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round'><path d='m2.5 6.2 2.1 2.1 4.9-4.9'/></svg></span>三款桌面应用</li>
+                <li><span className='check'><svg viewBox='0 0 12 12' fill='none' stroke='currentColor' strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round'><path d='m2.5 6.2 2.1 2.1 4.9-4.9'/></svg></span>桌面应用通用</li>
               </ul>
             </section>
 

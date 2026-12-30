@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { ArrowUpRight, AudioLines, Image as ImageIcon, Video } from 'lucide-react'
 import { HomeAccountMenu } from './HomeAccountMenu'
 import './SiteHeader.css'
 
@@ -26,6 +27,12 @@ const NAV_ITEMS = [
   { label: '文档', href: '/docs' },
 ]
 
+const CLIENT_LINKS = [
+  { label: 'FutureAI Image', description: '图像生成', href: '/docs/image', tone: 'image', icon: ImageIcon },
+  { label: 'FutureAI Video', description: '视频生成', href: '/docs/video', tone: 'video', icon: Video },
+  { label: 'FutureAI Audio', description: '语音合成', href: '/docs/audio', tone: 'audio', icon: AudioLines },
+]
+
 function isNavItemActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/'
   if (href === '/dashboard/profile') return pathname === '/dashboard' || pathname.startsWith('/dashboard/')
@@ -35,10 +42,14 @@ function isNavItemActive(pathname: string, href: string) {
 export function SiteHeader() {
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [clientsOpen, setClientsOpen] = useState(false)
+  const [mobileClientsOpen, setMobileClientsOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [user] = useState<SiteUser | null>(readStoredUser)
   const headerRef = useRef<HTMLElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const clientsRef = useRef<HTMLDivElement>(null)
+  const clientsButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -60,7 +71,42 @@ export function SiteHeader() {
   }, [menuOpen])
 
   useEffect(() => {
-    const onResize = () => { if (window.innerWidth > 760) setMenuOpen(false) }
+    if (!clientsOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (clientsRef.current && !clientsRef.current.contains(event.target as Node)) setClientsOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setClientsOpen(false)
+        clientsButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [clientsOpen])
+
+  useEffect(() => {
+    setClientsOpen(false)
+    setMobileClientsOpen(false)
+    setMenuOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (!menuOpen) setMobileClientsOpen(false)
+  }, [menuOpen])
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth > 760) {
+        setMenuOpen(false)
+        setClientsOpen(false)
+        setMobileClientsOpen(false)
+      }
+    }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
@@ -82,7 +128,46 @@ export function SiteHeader() {
           <span>FutureAI API</span>
         </Link>
         <nav className='main-nav' aria-label='主导航'>
-          {NAV_ITEMS.map((item) => (
+          {NAV_ITEMS.slice(0, 3).map((item) => (
+            <Link key={item.href} className={navLinkClass(item.href)} aria-current={isNavItemActive(location.pathname, item.href) ? 'page' : undefined} to={item.href}>
+              {item.label}
+            </Link>
+          ))}
+          <div className='nav-clients' ref={clientsRef}>
+            <button
+              ref={clientsButtonRef}
+              type='button'
+              className='nav-clients-trigger'
+              aria-expanded={clientsOpen}
+              aria-controls='clients-menu'
+              onClick={() => setClientsOpen((open) => !open)}
+            >
+              客户端
+            </button>
+            {clientsOpen && (
+              <div className='nav-clients-menu' id='clients-menu' aria-label='客户端应用'>
+                <div className='nav-clients-kicker'>桌面客户端 <span>CLIENTS</span></div>
+                {CLIENT_LINKS.map((item) => {
+                  const Icon = item.icon
+                  const current = location.pathname === item.href
+                  return (
+                    <Link
+                      key={item.href}
+                      className={`nav-client-item${current ? ' current' : ''}`}
+                      aria-current={current ? 'page' : undefined}
+                      to={item.href}
+                      onClick={() => setClientsOpen(false)}
+                    >
+                      <span className={`nav-client-icon ${item.tone}`}><Icon aria-hidden='true' /></span>
+                      <span className='nav-client-copy'><b>{item.label}</b><small>{item.description}</small></span>
+                      <ArrowUpRight className='nav-client-arrow' aria-hidden='true' />
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+          {NAV_ITEMS.slice(3).map((item) => (
             <Link key={item.href} className={navLinkClass(item.href)} aria-current={isNavItemActive(location.pathname, item.href) ? 'page' : undefined} to={item.href}>
               {item.label}
             </Link>
@@ -107,10 +192,45 @@ export function SiteHeader() {
           id='mobile-menu'
           aria-label='移动端导航'
           hidden={!menuOpen}
-          onClick={() => setMenuOpen(false)}
         >
-          {NAV_ITEMS.map((item) => (
-            <Link key={item.href} className={navLinkClass(item.href)} aria-current={isNavItemActive(location.pathname, item.href) ? 'page' : undefined} to={item.href}>
+          {NAV_ITEMS.slice(0, 3).map((item) => (
+            <Link key={item.href} className={navLinkClass(item.href)} aria-current={isNavItemActive(location.pathname, item.href) ? 'page' : undefined} to={item.href} onClick={() => setMenuOpen(false)}>
+              {item.label}
+            </Link>
+          ))}
+          <div className='mobile-clients'>
+            <button
+              type='button'
+              className='mobile-clients-trigger'
+              aria-expanded={mobileClientsOpen}
+              aria-controls='mobile-clients-menu'
+              onClick={() => setMobileClientsOpen((open) => !open)}
+            >
+              <span>客户端</span>
+            </button>
+            {mobileClientsOpen && (
+              <div className='mobile-clients-list' id='mobile-clients-menu'>
+                {CLIENT_LINKS.map((item) => {
+                  const Icon = item.icon
+                  const current = location.pathname === item.href
+                  return (
+                    <Link
+                      key={item.href}
+                      className={`mobile-client-link${current ? ' current' : ''}`}
+                      aria-current={current ? 'page' : undefined}
+                      to={item.href}
+                      onClick={() => { setMobileClientsOpen(false); setMenuOpen(false) }}
+                    >
+                      <span className={`nav-client-icon ${item.tone}`}><Icon aria-hidden='true' /></span>
+                      <span>{item.label}</span>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+          {NAV_ITEMS.slice(3).map((item) => (
+            <Link key={item.href} className={navLinkClass(item.href)} aria-current={isNavItemActive(location.pathname, item.href) ? 'page' : undefined} to={item.href} onClick={() => setMenuOpen(false)}>
               {item.label}
             </Link>
           ))}

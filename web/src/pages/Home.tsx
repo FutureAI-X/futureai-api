@@ -1,6 +1,7 @@
 import { useState, type AnchorHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
 import { SiteHeader, readStoredUser, type SiteUser } from '../components/SiteHeader'
+import { SiteBackdrop } from '../components/SiteBackdrop'
 import './Home.css'
 
 /** Internal links stay inside the HashRouter shell; external/hash links stay native. */
@@ -17,15 +18,15 @@ export function Home() {
     <div className='futureai-landing'>
       <div className='page'>
         <SiteHeader />
+        <SiteBackdrop />
 
 <main>
     <section className="hero">
-      <div className="hero-grid-bg"></div><div className="hero-glow-lime"></div><div className="hero-glow-blue"></div>
       <div className="wrap hero-layout">
         <div className="hero-copy">
           <div className="eyebrow"><span className="dot"></span><span>AI 创作桌面套件</span><span className="slash">/</span><span>Creative Desktop Suite</span></div>
           <h1><span className="heavy"><em>一个账号，</em></span>把想象做成作品。</h1>
-          <p className="hero-lead">三款桌面应用，把图像、视频和声音装进一张桌面。<br />用同一个账号开始，把灵感做成作品。</p>
+          <p className="hero-lead">用同一个账号开始，把灵感做成作品。</p>
           <div className="actions">
             <A className="btn btn-dark" href={loginHref}>登录控制台 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></A>
             <A className="btn btn-outline" href="/pricing">浏览模型广场 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 14 14 6M8 6h6v6"/></svg></A>
@@ -82,7 +83,7 @@ export function Home() {
             <p className="kicker"><span className="line"></span> 01 / 桌面创作套件</p>
             <h2 className="section-title">把 AI 创作工作室，<br /><span className="heavy">装进你的桌面。</span></h2>
           </div>
-          <p className="section-lead">三款桌面应用，分别覆盖图像、视频与声音创作。<br />同一个账号，同一份积分，选一款就能开始。</p>
+          <p className="section-lead">FutureAI 桌面应用，分别覆盖图像、视频与声音创作。<br />同一个账号，同一份积分，选一款就能开始。</p>
         </div>
         <div className="suite-cards">
           <A className="suite-tile tile-image" href="/docs/image">
@@ -184,7 +185,7 @@ export function Home() {
               <p className="dev-lead">不用写代码。<br />下载客户端、填入 API Key、选择模型，三步就能开始。</p>
               <ul className="dev-list">
                 <li><span className="check"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m2.5 6.2 2.1 2.1 4.9-4.9"/></svg></span>Windows 与 macOS 都可以使用</li>
-                <li><span className="check"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m2.5 6.2 2.1 2.1 4.9-4.9"/></svg></span>一个账号，三款应用共用积分</li>
+                <li><span className="check"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m2.5 6.2 2.1 2.1 4.9-4.9"/></svg></span>一个账号，各应用共用积分</li>
                 <li><span className="check"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m2.5 6.2 2.1 2.1 4.9-4.9"/></svg></span>每一步都有对应的使用指南</li>
               </ul>
               <div><A className="dev-link" href="/docs">查看完整使用指南 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></A></div>
@@ -232,7 +233,7 @@ export function Home() {
       <div className="footer-top">
         <div className="footer-brand">
           <A className="brand" href="/"><img className="brand-logo" src="/home/logo-mark-front.png" alt="" width="40" height="40" /><span>FutureAI API</span></A>
-          <p className="copyline">三款桌面应用，一套完整的 AI 创作体验。</p>
+          <p className="copyline">FutureAI 桌面应用，一套完整的 AI 创作体验。</p>
         </div>
         <div className="footer-links"><A href="/pricing">模型广场</A><A href="/docs">使用指南</A><A href="/docs/image">FutureAI Image</A><A href="/docs/video">FutureAI Video</A><A href="/docs/audio">FutureAI Audio</A><A href="/docs/contact">联系我们</A></div>
       </div>

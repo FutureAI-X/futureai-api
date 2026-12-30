@@ -4,6 +4,7 @@ import { Search, LayoutGrid, List, ChevronRight, SlidersHorizontal, X } from 'lu
 import { cn } from '../lib/utils'
 import { modelTypeLabel } from '../lib/model-type'
 import { SiteHeader } from '../components/SiteHeader'
+import { SiteBackdrop } from '../components/SiteBackdrop'
 import { PricingSidebar } from '../components/PricingSidebar'
 import { ModelDetailDialog } from '../components/ModelDetailDialog'
 import type { PricingModel, PricingData } from '../types/pricing'
@@ -288,6 +289,7 @@ export function Pricing() {
     return (
       <div className='futureai-landing'><div className='page'>
         <SiteHeader />
+        <SiteBackdrop />
         <main className='catalog-page'><div className='wrap catalog-hero'><div className='eyebrow'><span className='dot'></span><span>Model catalog</span></div><h1 className='catalog-title'>模型广场</h1><div className='mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>{Array.from({ length: 6 }).map((_, i) => <div key={i} className='h-56 animate-pulse rounded-3xl bg-muted/70' />)}</div></div></main>
       </div></div>
     )
@@ -297,6 +299,7 @@ export function Pricing() {
     return (
       <div className='futureai-landing'><div className='page'>
         <SiteHeader />
+        <SiteBackdrop />
         <main className='catalog-page'><div className='wrap catalog-hero'><h1 className='catalog-title'>模型广场</h1><div className='mt-8 rounded-3xl border border-border bg-card p-10 text-center'><p className='text-lg font-medium text-destructive'>{error}</p><button onClick={() => window.location.reload()} className='btn btn-dark mt-5'>重试</button></div></div></main>
       </div></div>
     )
@@ -310,6 +313,7 @@ export function Pricing() {
     <div className='futureai-landing'>
       <div className='page'>
         <SiteHeader />
+        <SiteBackdrop />
 
         <main className='catalog-page'>
           <section className='wrap catalog-hero'>
@@ -470,7 +474,7 @@ export function Pricing() {
             <div className='footer-top'>
               <div className='footer-brand'>
                 <Link className='brand' to='/'><img className='brand-logo' src='/home/logo-mark-front.png' alt='' width='40' height='40' /><span>FutureAI API</span></Link>
-                <p className='copyline'>三款桌面应用，一套完整的 AI 创作体验。</p>
+                <p className='copyline'>FutureAI 桌面应用，一套完整的 AI 创作体验。</p>
               </div>
               <div className='footer-links'><Link to='/pricing'>模型广场</Link><Link to='/docs'>使用指南</Link><Link to='/docs/image'>FutureAI Image</Link><Link to='/docs/video'>FutureAI Video</Link><Link to='/docs/audio'>FutureAI Audio</Link><Link to='/docs/contact'>联系我们</Link></div>
             </div>

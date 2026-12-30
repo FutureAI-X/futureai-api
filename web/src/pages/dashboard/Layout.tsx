@@ -3,6 +3,7 @@ import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom'
 import { User, Coins, PanelLeft, Users, Radio, Key, Box, Link2, Globe, FileText, History, Package, Rocket } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { SiteHeader } from '../../components/SiteHeader'
+import { SiteBackdrop } from '../../components/SiteBackdrop'
 import { SidebarNote } from '../../components/SidebarNote'
 
 export function DashboardLayout() {
@@ -63,8 +64,6 @@ export function DashboardLayout() {
     return nav
   }, [isRoot])
 
-  const wideLayout = location.pathname.startsWith('/dashboard/admin') || location.pathname.endsWith('/task-logs') || location.pathname.endsWith('/credit-logs')
-
   let seq = 0
   const numberedNav = sidebarNav.map((group) => ({
     ...group,
@@ -82,8 +81,9 @@ export function DashboardLayout() {
     <div className='futureai-landing'>
       <div className='page'>
         <SiteHeader />
+        <SiteBackdrop />
 
-        <div className={cn('wrap console-layout', !sidebarOpen && 'console-collapsed', wideLayout && 'console-wide')}>
+        <div className={cn('wrap console-layout console-wide', !sidebarOpen && 'console-collapsed')}>
           <aside className='console-side'>
             {sidebarOpen ? (
               <div className='console-side-inner side-panel'>

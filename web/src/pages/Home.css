@@ -18,7 +18,7 @@
     .futureai-landing ul{margin:0;padding:0;list-style:none}
   }
   .futureai-landing ::selection{background:var(--lime);color:var(--ink)}
-  .futureai-landing .page{position:relative;overflow:clip;background:var(--paper)}
+  .futureai-landing .page{position:relative;isolation:isolate;overflow:clip;background:var(--paper)}
   .futureai-landing .wrap{width:min(1260px,calc(100% - 64px));margin:0 auto}
   .futureai-landing .mono{font-family:var(--font-mono)}
   .futureai-landing .heavy{font-family:var(--font-display);font-weight:900;letter-spacing:-.05em}
