@@ -59,9 +59,11 @@ export function Header({ leftExtra }: HeaderProps) {
               </div>
             ) : null}
             <a href='/' className='group flex shrink-0 items-center gap-2.5'>
-              <div className='flex size-7 shrink-0 items-center justify-center transition-all duration-300 group-hover:scale-105'>
-                <span className='text-lg'>⚡</span>
-              </div>
+              <img
+                src='/home/logo-mark-front.png'
+                alt=''
+                className='size-7 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105'
+              />
               <span className='text-sm font-semibold tracking-tight'>FutureAI API</span>
             </a>
           </div>

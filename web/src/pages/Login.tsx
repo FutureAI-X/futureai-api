@@ -59,7 +59,7 @@ export function Login() {
         {/* Logo */}
         <div className='mb-8 text-center'>
           <a href='/' className='inline-flex items-center gap-2.5'>
-            <span className='text-2xl'>⚡</span>
+            <img src='/home/logo-mark-front.png' alt='' className='size-9 object-contain' />
             <span className='text-xl font-bold tracking-tight'>FutureAI API</span>
           </a>
         </div>
