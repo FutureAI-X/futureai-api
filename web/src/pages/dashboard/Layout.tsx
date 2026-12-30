@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom'
 import { User, Coins, PanelLeft, Users, Radio, Key, Box, Link2, Globe, FileText, History, Package, Rocket } from 'lucide-react'
 import { cn } from '../../lib/utils'
@@ -10,6 +10,8 @@ export function DashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const mobileNavButtonRef = useRef<HTMLButtonElement>(null)
 
   const isRoot = useMemo(() => {
     try {
@@ -70,12 +72,29 @@ export function DashboardLayout() {
     items: group.items.map((item) => ({ ...item, index: String(++seq).padStart(2, '0') })),
   }))
   const allItems = numberedNav.flatMap((group) => group.items)
+  const currentItem = allItems.find((item) => item.href === location.pathname)
 
   useEffect(() => {
     if (!localStorage.getItem('token')) {
       navigate('/login', { replace: true })
     }
   }, [navigate])
+
+  useEffect(() => {
+    setMobileNavOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileNavOpen(false)
+        mobileNavButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [mobileNavOpen])
 
   return (
     <div className='futureai-landing'>
@@ -149,6 +168,40 @@ export function DashboardLayout() {
           </aside>
 
           <main className='console-main'>
+            <div className='console-mobile-nav'>
+              <button
+                ref={mobileNavButtonRef}
+                type='button'
+                className='console-mobile-toggle'
+                aria-expanded={mobileNavOpen}
+                aria-controls='console-mobile-menu'
+                onClick={() => setMobileNavOpen((open) => !open)}
+              >
+                <span className='console-mobile-current'><small>控制台 · 当前页面</small><strong>{currentItem?.title ?? '菜单'}</strong></span>
+                <span className='console-mobile-action'><PanelLeft aria-hidden='true' />{mobileNavOpen ? '收起菜单' : '全部菜单'}</span>
+              </button>
+              {mobileNavOpen && (
+                <nav className='console-mobile-menu' id='console-mobile-menu' aria-label='控制台导航'>
+                  {numberedNav.map((group) => (
+                    <div className='console-group' key={group.group}>
+                      <p className='console-group-label'>{group.group}</p>
+                      {group.items.map((item) => (
+                        <Link
+                          key={item.href}
+                          to={item.href}
+                          className={cn('console-link', location.pathname === item.href && 'active')}
+                          aria-current={location.pathname === item.href ? 'page' : undefined}
+                          onClick={() => setMobileNavOpen(false)}
+                        >
+                          <span className='idx'>{item.index}</span>
+                          {item.title}
+                        </Link>
+                      ))}
+                    </div>
+                  ))}
+                </nav>
+              )}
+            </div>
             <div className='console-outlet'>
               <Outlet />
             </div>
