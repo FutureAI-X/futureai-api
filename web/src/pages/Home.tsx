@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type AnchorHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
-import { ProfileDropdown } from '../components/ProfileDropdown'
+import { HomeAccountMenu } from '../components/HomeAccountMenu'
 import './Home.css'
 
 type StoredUser = { username: string; display_name?: string; role?: string }
@@ -29,6 +29,7 @@ type HomeHeaderProps = { user: StoredUser | null; loginHref: string }
 
 function HomeHeader({ user, loginHref }: HomeHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -57,20 +58,29 @@ function HomeHeader({ user, loginHref }: HomeHeaderProps) {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   return (
-    <header className='wrap topbar' ref={headerRef}>
+    <header className='home-header' ref={headerRef}>
+      <div className={`wrap topbar${scrolled ? ' is-scrolled' : ''}`}>
       <A className='brand' href='/'>
         <img className='brand-logo' src='/home/logo-mark-front.png' alt='' width='40' height='40' />
         <span>FutureAI API</span>
       </A>
       <nav className='main-nav' aria-label='主导航'>
         <A className='active' href='/' aria-current='page'>主页</A>
+        <A href='/dashboard/profile'>控制台</A>
         <A href='/pricing'>模型广场</A>
         <A href='/docs'>文档</A>
       </nav>
       <div className='nav-actions'>
         {user ? (
-          <ProfileDropdown user={user} />
+          <HomeAccountMenu user={user} />
         ) : (
           <A className='nav-login' href={loginHref}>登录 <span>→</span></A>
         )}
@@ -94,9 +104,11 @@ function HomeHeader({ user, loginHref }: HomeHeaderProps) {
         onClick={() => setMenuOpen(false)}
       >
         <A className='active' href='/' aria-current='page'>主页</A>
+        <A href='/dashboard/profile'>控制台</A>
         <A href='/pricing'>模型广场</A>
         <A href='/docs'>文档</A>
       </nav>
+      </div>
     </header>
   )
 }
