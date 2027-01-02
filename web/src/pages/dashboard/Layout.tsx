@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom'
 import { User, Coins, PanelLeft, Users, Radio, Key, Box, Link2, Globe, FileText, History, Package, Rocket } from 'lucide-react'
 import { cn } from '../../lib/utils'
@@ -180,7 +180,9 @@ export function DashboardLayout() {
               ariaLabel='控制台导航'
             />
             <div className='console-outlet' ref={outletRef}>
-              <Outlet />
+              <Suspense fallback={<div role="status" className="p-8">正在加载页面…</div>}>
+                <Outlet />
+              </Suspense>
             </div>
           </main>
         </div>

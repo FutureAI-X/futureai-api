@@ -1,3 +1,4 @@
+import brand from '../assets/brand.webp'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { SiteHeader } from '../components/SiteHeader'
 import { SiteBackdrop } from '../components/SiteBackdrop'
@@ -106,7 +107,7 @@ export function Docs() {
           <div className='wrap'>
             <div className='footer-top'>
               <div className='footer-brand'>
-                <Link className='brand' to='/'><img className='brand-logo' src='/home/logo-mark-front.png' alt='' width='40' height='40' /><span>FutureAI API</span></Link>
+                <Link className='brand' to='/'><img className='brand-logo' src={brand} alt='' width='40' height='40' /><span>FutureAI API</span></Link>
                 <p className='copyline'>FutureAI 桌面应用，一套完整的 AI 创作体验。</p>
               </div>
               <div className='footer-links'><Link to='/pricing'>模型广场</Link><Link to='/docs'>使用指南</Link><Link to='/docs/image'>FutureAI Image</Link><Link to='/docs/video'>FutureAI Video</Link><Link to='/docs/audio'>FutureAI Audio</Link><Link to='/docs/contact'>联系我们</Link></div>

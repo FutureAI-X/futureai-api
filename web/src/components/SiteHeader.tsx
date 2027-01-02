@@ -1,3 +1,4 @@
+import brand from '../assets/brand.webp'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowUpRight, AudioLines, Image as ImageIcon, Video } from 'lucide-react'
@@ -124,7 +125,7 @@ export function SiteHeader() {
     <header className='home-header' ref={headerRef}>
       <div className={`site-wrap topbar${scrolled ? ' is-scrolled' : ''}`}>
         <Link className='brand' to='/'>
-          <img className='brand-logo' src='/home/logo-mark-front.png' alt='' width='40' height='40' />
+          <img className='brand-logo' src={brand} alt='' width='40' height='40' />
           <span>FutureAI API</span>
         </Link>
         <nav className='main-nav' aria-label='主导航'>

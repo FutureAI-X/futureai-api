@@ -1,3 +1,4 @@
+import brand from '../assets/brand.webp'
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { cn } from '../lib/utils'
@@ -60,7 +61,7 @@ export function Header({ leftExtra }: HeaderProps) {
             ) : null}
             <a href='/' className='group flex shrink-0 items-center gap-2.5'>
               <img
-                src='/home/logo-mark-front.png'
+                src={brand}
                 alt=''
                 className='size-7 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105'
               />

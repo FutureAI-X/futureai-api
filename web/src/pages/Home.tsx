@@ -1,3 +1,6 @@
+import lake from '../assets/sample-lake2.webp'
+import night from '../assets/sample-night.webp'
+import brand from '../assets/brand.webp'
 import { useState, type AnchorHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
 import { SiteHeader, readStoredUser, type SiteUser } from '../components/SiteHeader'
@@ -42,12 +45,12 @@ export function Home() {
         <div className="portal-stage" aria-label="三种模态入口">
           <div className="portal-grid">
             <A className="portal portal-image" href="/docs/image">
-              <img src="/home/sample-lake2.jpg" alt="图像生成样张示意" />
+              <img src={lake} fetchPriority="high" alt="图像生成样张示意" />
               <div className="portal-top"><span className="portal-no">01</span></div>
               <div className="portal-body"><span className="portal-en">FutureAI Image</span><h3>图像<br />生成</h3><span className="portal-model">seedream-5-5</span><span className="portal-arrow"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 14 14 6M8 6h6v6"/></svg></span></div>
             </A>
             <A className="portal portal-video" href="/docs/video">
-              <img src="/home/sample-night.jpg" alt="视频生成样张示意" />
+              <img src={night} fetchPriority="high" alt="视频生成样张示意" />
               <div className="portal-top"><span className="portal-no">02</span></div>
               <div className="portal-body"><span className="portal-en">FutureAI Video</span><h3>视频<br />生成</h3><span className="portal-model">MiniMax-H3</span><span className="portal-arrow"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 14 14 6M8 6h6v6"/></svg></span></div>
             </A>
@@ -65,13 +68,13 @@ export function Home() {
     <section className="logos-strip" aria-label="模型厂商">
       <div className="wrap logos-inner">
         <div className="logos-row">
-          <div className="logo-item sm"><img src="/logos/openai.svg" alt="" /><span>OpenAI</span></div>
-          <div className="logo-item"><img src="/logos/deepseek.svg" alt="" /><span>DeepSeek</span></div>
-          <div className="logo-item sm"><img src="/logos/bytedance.svg" alt="" /><span>ByteDance</span></div>
-          <div className="logo-item"><img src="/logos/minimax.svg" alt="" /><span>MiniMax</span></div>
-          <div className="logo-item wide"><img src="/logos/moss.svg" alt="" /><span>MOSS</span></div>
-          <div className="logo-item"><img src="/logos/alibaba.svg" alt="" /><span>Alibaba</span></div>
-          <div className="logo-item"><img src="/logos/sandai.svg" alt="" /><span>Sand.ai</span></div>
+          <div className="logo-item sm"><img loading="lazy" fetchPriority="low" src="/logos/openai.svg" alt="" /><span>OpenAI</span></div>
+          <div className="logo-item"><img loading="lazy" fetchPriority="low" src="/logos/deepseek.svg" alt="" /><span>DeepSeek</span></div>
+          <div className="logo-item sm"><img loading="lazy" fetchPriority="low" src="/logos/bytedance.svg" alt="" /><span>ByteDance</span></div>
+          <div className="logo-item"><img loading="lazy" fetchPriority="low" src="/logos/minimax.svg" alt="" /><span>MiniMax</span></div>
+          <div className="logo-item wide"><img loading="lazy" fetchPriority="low" src="/logos/moss.svg" alt="" /><span>MOSS</span></div>
+          <div className="logo-item"><img loading="lazy" fetchPriority="low" src="/logos/alibaba.svg" alt="" /><span>Alibaba</span></div>
+          <div className="logo-item"><img loading="lazy" fetchPriority="low" src="/logos/sandai.svg" alt="" /><span>Sand.ai</span></div>
         </div>
       </div>
     </section>
@@ -87,19 +90,19 @@ export function Home() {
         </div>
         <div className="suite-cards">
           <A className="suite-tile tile-image" href="/docs/image">
-            <div className="tile-top"><span className="tile-icon"><img src="/home/app-image.png" alt="FutureAI Image 图标" /></span><span className="tile-meta"><b>01 / 图像</b><span>Windows · macOS</span></span></div>
+            <div className="tile-top"><span className="tile-icon"><img loading="lazy" decoding="async" src="/home/app-image.png" alt="FutureAI Image 图标" /></span><span className="tile-meta"><b>01 / 图像</b><span>Windows · macOS</span></span></div>
             <h3>FutureAI Image</h3>
             <p>从文字到图像，多模型一站创作。支持参考图、画幅与分辨率设置。</p>
             <span className="tile-link">查看使用指南 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
           </A>
           <A className="suite-tile tile-video" href="/docs/video">
-            <div className="tile-top"><span className="tile-icon"><img src="/home/app-video.png" alt="FutureAI Video 图标" /></span><span className="tile-meta"><b>02 / 视频</b><span>Windows · macOS</span></span></div>
+            <div className="tile-top"><span className="tile-icon"><img loading="lazy" decoding="async" src="/home/app-video.png" alt="FutureAI Video 图标" /></span><span className="tile-meta"><b>02 / 视频</b><span>Windows · macOS</span></span></div>
             <h3>FutureAI Video</h3>
             <p>从首帧到尾帧，让角色、光影与动作保持一致。参考素材，一起入镜。</p>
             <span className="tile-link">查看使用指南 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
           </A>
           <A className="suite-tile tile-audio" href="/docs/audio">
-            <div className="tile-top"><span className="tile-icon"><img src="/home/app-audio.png" alt="FutureAI Audio 图标" /></span><span className="tile-meta"><b>03 / 语音</b><span>Windows · macOS</span></span></div>
+            <div className="tile-top"><span className="tile-icon"><img loading="lazy" decoding="async" src="/home/app-audio.png" alt="FutureAI Audio 图标" /></span><span className="tile-meta"><b>03 / 语音</b><span>Windows · macOS</span></span></div>
             <h3>FutureAI Audio</h3>
             <p>把文字变成自然的声音。内置多款音色，支持导出 WAV 音频。</p>
             <span className="tile-link">查看使用指南 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
@@ -219,7 +222,7 @@ export function Home() {
           </div>
           <div className="orbit" aria-hidden="true">
             <div className="ring r1"></div><div className="ring r2"></div><div className="ring r3"></div>
-            <img className="star" src="/home/logo-mark-lime.png" alt="" />
+            <img loading="lazy" className="star" src="/home/logo-mark-lime.png" alt="" />
             <span className="sat s1"></span><span className="sat s2"></span>
             <span className="label">为下一次创作而生</span>
           </div>
@@ -232,7 +235,7 @@ export function Home() {
     <div className="wrap">
       <div className="footer-top">
         <div className="footer-brand">
-          <A className="brand" href="/"><img className="brand-logo" src="/home/logo-mark-front.png" alt="" width="40" height="40" /><span>FutureAI API</span></A>
+          <A className="brand" href="/"><img className="brand-logo" src={brand} alt="" width="40" height="40" /><span>FutureAI API</span></A>
           <p className="copyline">FutureAI 桌面应用，一套完整的 AI 创作体验。</p>
         </div>
         <div className="footer-links"><A href="/pricing">模型广场</A><A href="/docs">使用指南</A><A href="/docs/image">FutureAI Image</A><A href="/docs/video">FutureAI Video</A><A href="/docs/audio">FutureAI Audio</A><A href="/docs/contact">联系我们</A></div>

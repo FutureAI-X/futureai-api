@@ -37,16 +37,10 @@ const (
 )
 
 // contentSecurityPolicy 只对 HTML 文档有意义，因此只在 index.html 的响应上下发。
-//
-// style-src / font-src 里的两个域名来自 web/index.html 引用的字体 CDN
-// （fonts.font.im 是 Google Fonts 的国内镜像，其字体文件又可能落在
-// fonts.gstatic.com）。去掉它们页面不会报错，字体会静默回落到系统字体，
-// 很难察觉。更彻底的做法是把字体下载到 web/public/ 下自托管，
-// 那样这两个域名可以一并删掉，也少一个外部依赖。
 const contentSecurityPolicy = "default-src 'self'; " +
 	"img-src 'self' data: https:; " +
-	"style-src 'self' 'unsafe-inline' https://fonts.font.im; " +
-	"font-src 'self' data: https://fonts.font.im https://fonts.gstatic.com; " +
+	"style-src 'self' 'unsafe-inline'; " +
+	"font-src 'self' data:; " +
 	"script-src 'self'; " +
 	"connect-src 'self'; " +
 	"base-uri 'self'; " +
