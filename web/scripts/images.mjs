@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import sharp from 'sharp'
+import uploaded from './docs-cos.json' with { type: 'json' }
+
+export const docsBase = 'https://futureai-api-standard-1259136602.cos.ap-chengdu.myqcloud.com/web-static/futureai-api/'
+export const digest = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 16)
 
 // 比较解码后的像素，完全透明区域的 RGB 不参与显示。禁止缩放、调色或有损编码。
 async function verify(original, encoded, name) {
@@ -21,7 +25,7 @@ async function verify(original, encoded, name) {
 export async function prepareImages() {
   const assets = new Map()
   function emit(name, extension, bytes) {
-    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16)
+    const hash = digest(bytes)
     const file = 'assets/' + name + '-' + hash + '.' + extension
     assets.set(file, bytes)
     return '/' + file
@@ -46,11 +50,15 @@ export async function prepareImages() {
         }
       }
       const src = emit(name.slice(0, -4), output === input ? 'png' : 'webp', output)
-      images[path] = { src, width, height }
+      // 只使用已核对的远端版本，避免本地更新后继续展示旧二维码。
+      const version = folder === 'docs' ? digest(input) : undefined
+      images[path] = version && uploaded[name] === version
+        ? { src: docsBase + encodeURIComponent(name) + '?v=' + version, fallback: src, width, height }
+        : { src, width, height }
       before += input.length
       after += output.length
     }
-    console.log(folder + ' PNG: ' + before + ' → ' + after + ' bytes')
+    console.log(folder + ' local PNG: ' + before + ' → ' + after + ' bytes')
   }
 
   // 保留矢量路径与 viewBox，把同屏使用的厂商标志放进同一个可缓存文件。

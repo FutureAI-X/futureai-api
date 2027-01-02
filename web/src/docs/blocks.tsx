@@ -118,15 +118,25 @@ export function Callout({
 // 图片放在 web/public/docs/ 下。文件还不存在时（或路径写错）显示占位框，
 // 不会在页面上留下破图；把截图按占位框里的文件名放进去即可自动生效。
 
+function useImageSource(src: string, fallback?: string) {
+  const [error, setError] = useState<{ original: string; attempted: string }>()
+  const attempted = error?.original === src ? error.attempted : undefined
+  const current = attempted && fallback ? fallback : src
+  return {
+    failed: attempted === current,
+    img: { src: current, onError: () => setError({ original: src, attempted: current }) },
+  }
+}
+
 export function DocImage({
-  src, width, height,
+  src, fallback, width, height,
   alt,
   hint,
 }: WebImage & {
   alt: string
   hint?: string
 }) {
-  const [failed, setFailed] = useState(false)
+  const { failed, img } = useImageSource(src, fallback)
 
   return (
     <figure className='border-border/70 bg-muted/20 mt-4 overflow-hidden rounded-xl border'>
@@ -143,10 +153,9 @@ export function DocImage({
         </div>
       ) : (
         <img
-          src={src} width={width} height={height} decoding="async"
+          {...img} width={width} height={height} decoding="async"
           alt={alt}
           loading='lazy'
-          onError={() => setFailed(true)}
           className='block w-full'
         />
       )}
@@ -172,14 +181,14 @@ export function ComingSoon() {
 // 联系方式统一用二维码展示。图片未放好时同样显示占位框。
 
 export function QrCard({
-  src, width, height,
+  src, fallback, width, height,
   label,
   hint,
 }: WebImage & {
   label: string
   hint?: string
 }) {
-  const [failed, setFailed] = useState(false)
+  const { failed, img } = useImageSource(src, fallback)
 
   return (
     <figure className='border-border/70 bg-muted/20 rounded-xl border p-4'>
@@ -199,10 +208,9 @@ export function QrCard({
           </div>
         ) : (
           <img
-            src={src} width={width} height={height} decoding="async"
+            {...img} width={width} height={height} decoding="async"
             alt={`${label}二维码`}
             loading='lazy'
-            onError={() => setFailed(true)}
             className='size-full object-contain'
           />
         )}

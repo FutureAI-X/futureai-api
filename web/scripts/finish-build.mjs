@@ -39,6 +39,8 @@ for (const [key, page] of Object.entries({
 files.images = manifest['index.html'].assets.filter(file => file.startsWith('assets/sample-')).map(file => '/' + file)
 
 // 仅提示当前教程的首张图片。联系页二维码较大，保留懒加载以免拖慢首屏文字。
+const contact = images['/docs/contact-qq-group.png']
+if (contact?.fallback) files.contactOrigin = new URL(contact.src).origin
 files.docsImages = {}
 for (const [slug, file] of Object.entries({
   'api-key': 'api-key-entry', image: 'futureai-image-settings', video: 'futureai-video-settings',

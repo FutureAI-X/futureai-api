@@ -1,5 +1,6 @@
 declare interface WebImage {
   src: string
+  fallback?: string
   width?: number
   height?: number
 }

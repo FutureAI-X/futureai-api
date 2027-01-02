@@ -8,7 +8,7 @@ export function bootstrap(files) {
     hinted.add(href)
     const link = document.createElement('link')
     link.rel = rel
-    if (as !== 'image') link.crossOrigin = 'anonymous'
+    if (as !== 'image' && rel !== 'preconnect') link.crossOrigin = 'anonymous'
     if (as) link.as = as
     if (as === 'image') link.fetchPriority = 'high'
     link.href = href
@@ -60,7 +60,9 @@ export function bootstrap(files) {
   }
   let pending
   window.preparePage = (next, auth) => {
-    if (files.docsImages[next]) hint(files.docsImages[next], 'preload', 'image')
+    const image = files.docsImages[next]
+    if (image) hint(image, 'preload', 'image')
+    else if (next === '/docs/contact' && files.contactOrigin) hint(files.contactOrigin, 'preconnect')
     const url = urls[next]
     if (!Object.hasOwn(urls, next) || (!auth && next !== '/pricing')) {
       pending = undefined
