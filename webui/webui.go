@@ -130,7 +130,7 @@ func (h *handler) serve(c *gin.Context) {
 	}
 
 	c.Writer.Header().Set("Cache-Control", cachePolicyFor(name))
-	if strings.HasPrefix(name, assetsDir) && (strings.HasSuffix(name, ".js") || strings.HasSuffix(name, ".css")) && h.serveCompressed(c, name) {
+	if strings.HasPrefix(name, assetsDir) && (strings.HasSuffix(name, ".js") || strings.HasSuffix(name, ".css") || strings.HasSuffix(name, ".svg")) && h.serveCompressed(c, name) {
 		return
 	}
 	h.files.ServeHTTP(c.Writer, c.Request)

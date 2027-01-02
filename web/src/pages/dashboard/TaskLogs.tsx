@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useLogPage } from '../../lib/useLogPage'
+import { useState } from 'react'
 import {
   Loader2,
   Clock,
@@ -8,7 +9,7 @@ import {
   Eye,
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
-import { getTaskLogs, getTaskLogDetail, type TaskLog } from '../../api/task-log'
+import { getTaskLogDetail, type TaskLog } from '../../api/task-log'
 import { CopyButton } from '../../components/CopyButton'
 import { TaskDetailDialog } from '../../components/TaskDetailDialog'
 import { formatCredits } from '../../lib/credits'
@@ -41,9 +42,6 @@ const STATUS_OPTIONS = [
 ]
 
 export function TaskLogs() {
-  const [tasks, setTasks] = useState<TaskLog[]>([])
-  const [loading, setLoading] = useState(true)
-  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [statusFilter, setStatusFilter] = useState('')
@@ -51,19 +49,9 @@ export function TaskLogs() {
   const [detailTask, setDetailTask] = useState<TaskLog | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
 
-  const loadTasks = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await getTaskLogs({ page, page_size: pageSize, status: statusFilter || undefined })
-      if (res.success) {
-        setTasks(res.data.items || [])
-        setTotal(res.data.total || 0)
-      }
-    } catch { /* ignore */ }
-    finally { setLoading(false) }
-  }, [page, pageSize, statusFilter])
-
-  useEffect(() => { loadTasks() }, [loadTasks])
+  const { items: tasks, total, loading, failed } = useLogPage<TaskLog>(
+    '/api/user/task-logs', page, pageSize, statusFilter
+  )
 
   const handleViewDetail = async (task: TaskLog) => {
     setDetailTask(null)
@@ -119,7 +107,7 @@ export function TaskLogs() {
               {loading ? (
                 <tr><td colSpan={9} className='px-4 py-12 text-center'><Loader2 className='text-muted-foreground mx-auto size-6 animate-spin' /></td></tr>
               ) : tasks.length === 0 ? (
-                <tr><td colSpan={9} className='px-4 py-12 text-center'><p className='text-muted-foreground text-sm'>暂无任务记录</p></td></tr>
+                <tr><td colSpan={9} className='px-4 py-12 text-center'><p className='text-muted-foreground text-sm'>{failed ? '获取日志失败，请重试' : '暂无任务记录'}</p></td></tr>
               ) : tasks.map((task) => {
                 const statusConf = STATUS_CONFIG[task.status] || STATUS_CONFIG.submitted
                 const StatusIcon = statusConf.icon

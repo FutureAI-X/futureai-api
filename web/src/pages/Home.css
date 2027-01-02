@@ -112,9 +112,9 @@
   .futureai-landing .logos-label span{display:block;font-family:var(--font-mono);font-size:7.5px;letter-spacing:.15em;color:rgba(17,19,15,.34);margin-top:3px;font-weight:400}
   .futureai-landing .logos-row{flex:1;display:flex;justify-content:space-between;align-items:center;gap:22px;padding:0 14px}
   .futureai-landing .logo-item{display:flex;align-items:center;gap:8px;color:rgba(17,19,15,.62);font-size:12px;font-weight:600;letter-spacing:-.015em;white-space:nowrap}
-  .futureai-landing .logo-item img{display:block;height:18px;width:auto;max-width:45px;object-fit:contain;opacity:.64;filter:grayscale(1)}
-  .futureai-landing .logo-item.wide img{height:12px;max-width:38px}
-  .futureai-landing .logo-item.sm img{height:15px}
+  .futureai-landing .logo-item :is(img,svg){display:block;height:18px;width:auto;max-width:45px;object-fit:contain;opacity:.64;filter:grayscale(1)}
+  .futureai-landing .logo-item.wide :is(img,svg){height:12px;max-width:38px}
+  .futureai-landing .logo-item.sm :is(img,svg){height:15px}
 
   /* Shared section typography */
   .futureai-landing .section{padding-top:96px;position:relative}
@@ -435,9 +435,9 @@
     .futureai-landing .logos-inner{padding-top:15px;padding-bottom:15px}
     .futureai-landing .logos-row{flex-wrap:wrap;justify-content:center;gap:12px 13px;padding:0}
     .futureai-landing .logo-item{font-size:10.5px;gap:6px}
-    .futureai-landing .logo-item img{height:15px}
-    .futureai-landing .logo-item.wide img{height:10px}
-    .futureai-landing .logo-item.sm img{height:13px}
+    .futureai-landing .logo-item :is(img,svg){height:15px}
+    .futureai-landing .logo-item.wide :is(img,svg){height:10px}
+    .futureai-landing .logo-item.sm :is(img,svg){height:13px}
     .futureai-landing .section, .futureai-landing .suite{padding-top:54px}
     .futureai-landing .section-head{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:27px}
     .futureai-landing .section-title{font-size:34px;line-height:1.14;letter-spacing:-.05em}

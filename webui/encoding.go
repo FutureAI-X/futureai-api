@@ -73,6 +73,8 @@ func (h *handler) serveCompressed(c *gin.Context, name string) bool {
 		switch {
 		case strings.HasSuffix(name, ".js"):
 			header.Set("Content-Type", "text/javascript; charset=utf-8")
+		case strings.HasSuffix(name, ".svg"):
+			header.Set("Content-Type", "image/svg+xml")
 		case strings.HasSuffix(name, ".css"):
 			header.Set("Content-Type", "text/css; charset=utf-8")
 		}

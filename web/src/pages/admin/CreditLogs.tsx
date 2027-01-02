@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useLogPage } from '../../lib/useLogPage'
+import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
-import { getAdminCreditLogs, type AdminCreditLog } from '../../api/admin'
+import { type AdminCreditLog } from '../../api/admin'
 import { UserSelect } from '../../components/admin/UserSelect'
 import { CopyButton } from '../../components/CopyButton'
 import { Pagination } from '../../components/Pagination'
@@ -31,30 +32,13 @@ function formatTime(timeStr?: string): string {
 }
 
 export function AdminCreditLogs() {
-  const [logs, setLogs] = useState<AdminCreditLog[]>([])
-  const [loading, setLoading] = useState(true)
-  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [userFilter, setUserFilter] = useState(0)
 
-  const loadLogs = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await getAdminCreditLogs({
-        page,
-        page_size: pageSize,
-        ...(userFilter ? { user_id: userFilter } : {}),
-      })
-      if (res.success) {
-        setLogs(res.data.items || [])
-        setTotal(res.data.total || 0)
-      }
-    } catch { /* ignore */ }
-    finally { setLoading(false) }
-  }, [page, pageSize, userFilter])
-
-  useEffect(() => { loadLogs() }, [loadLogs])
+  const { items: logs, total, loading, failed } = useLogPage<AdminCreditLog>(
+    '/api/admin/credit-logs', page, pageSize, '', userFilter
+  )
 
   return (
     <div data-page-fill className='flex h-full min-h-0 flex-col gap-6'>
@@ -87,7 +71,7 @@ export function AdminCreditLogs() {
               {loading ? (
                 <tr><td colSpan={7} className='px-4 py-12 text-center'><Loader2 className='text-muted-foreground mx-auto size-6 animate-spin' /></td></tr>
               ) : logs.length === 0 ? (
-                <tr><td colSpan={7} className='px-4 py-12 text-center'><p className='text-muted-foreground text-sm'>暂无积分记录</p></td></tr>
+                <tr><td colSpan={7} className='px-4 py-12 text-center'><p className='text-muted-foreground text-sm'>{failed ? '获取日志失败，请重试' : '暂无积分记录'}</p></td></tr>
               ) : logs.map((log) => {
                 const typeConf = creditLogType(log.type)
                 const TypeIcon = typeConf.icon

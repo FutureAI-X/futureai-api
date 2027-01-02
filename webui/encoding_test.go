@@ -23,6 +23,8 @@ func TestStaticEncoding(t *testing.T) {
 		"dist/assets/main.js.gz":   {Data: []byte("gzip")},
 		"dist/assets/theme.css":    {Data: []byte("plain")},
 		"dist/assets/theme.css.gz": {Data: []byte("gzip")},
+		"dist/assets/logos.svg":    {Data: []byte("plain")},
+		"dist/assets/logos.svg.br": {Data: []byte("brotli")},
 	}
 	if err := Register(engine, files, "dist"); err != nil {
 		t.Fatal(err)
@@ -35,6 +37,8 @@ func TestStaticEncoding(t *testing.T) {
 		{"/assets/main.js", "identity", "", "plain", "javascript"},
 		{"/assets/theme.css", "br, gzip", "gzip", "gzip", "text/css"},
 		{"/assets/theme.css", "br", "", "plain", "text/css"},
+		{"/assets/logos.svg", "br, gzip", "br", "brotli", "image/svg+xml"},
+		{"/assets/logos.svg", "identity", "", "plain", "image/svg+xml"},
 		{"/dashboard", "br", "br", "compressed html", "text/html"},
 	} {
 		for _, method := range []string{"GET", "HEAD"} {

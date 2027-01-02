@@ -119,11 +119,10 @@ export function Callout({
 // 不会在页面上留下破图；把截图按占位框里的文件名放进去即可自动生效。
 
 export function DocImage({
-  src,
+  src, width, height,
   alt,
   hint,
-}: {
-  src: string
+}: WebImage & {
   alt: string
   hint?: string
 }) {
@@ -144,7 +143,7 @@ export function DocImage({
         </div>
       ) : (
         <img
-          src={src}
+          src={src} width={width} height={height} decoding="async"
           alt={alt}
           loading='lazy'
           onError={() => setFailed(true)}
@@ -173,11 +172,10 @@ export function ComingSoon() {
 // 联系方式统一用二维码展示。图片未放好时同样显示占位框。
 
 export function QrCard({
-  src,
+  src, width, height,
   label,
   hint,
-}: {
-  src: string
+}: WebImage & {
   label: string
   hint?: string
 }) {
@@ -201,7 +199,7 @@ export function QrCard({
           </div>
         ) : (
           <img
-            src={src}
+            src={src} width={width} height={height} decoding="async"
             alt={`${label}二维码`}
             loading='lazy'
             onError={() => setFailed(true)}

@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useLogPage } from '../../lib/useLogPage'
+import { useState } from 'react'
 import {
   Loader2,
   CheckCircle2,
@@ -6,7 +7,7 @@ import {
   Eye,
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
-import { getAdminTaskLogs, getAdminTaskLogDetail, type AdminTaskLog } from '../../api/admin'
+import { getAdminTaskLogDetail, type AdminTaskLog } from '../../api/admin'
 import { UserSelect } from '../../components/admin/UserSelect'
 import { CopyButton } from '../../components/CopyButton'
 import { TaskDetailDialog } from '../../components/TaskDetailDialog'
@@ -28,9 +29,6 @@ const STATUS_OPTIONS = [
 ]
 
 export function AdminTaskLogs() {
-  const [tasks, setTasks] = useState<AdminTaskLog[]>([])
-  const [loading, setLoading] = useState(true)
-  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [userFilter, setUserFilter] = useState(0)
@@ -39,24 +37,9 @@ export function AdminTaskLogs() {
   const [detailTask, setDetailTask] = useState<AdminTaskLog | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
 
-  const loadTasks = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await getAdminTaskLogs({
-        page,
-        page_size: pageSize,
-        status: statusFilter || undefined,
-        ...(userFilter ? { user_id: userFilter } : {}),
-      })
-      if (res.success) {
-        setTasks(res.data.items || [])
-        setTotal(res.data.total || 0)
-      }
-    } catch { /* ignore */ }
-    finally { setLoading(false) }
-  }, [page, pageSize, userFilter, statusFilter])
-
-  useEffect(() => { loadTasks() }, [loadTasks])
+  const { items: tasks, total, loading, failed } = useLogPage<AdminTaskLog>(
+    '/api/admin/task-logs', page, pageSize, statusFilter, userFilter
+  )
 
   const handleViewDetail = async (task: AdminTaskLog) => {
     setDetailTask(null)
@@ -114,7 +97,7 @@ export function AdminTaskLogs() {
               {loading ? (
                 <tr><td colSpan={10} className='px-4 py-12 text-center'><Loader2 className='text-muted-foreground mx-auto size-6 animate-spin' /></td></tr>
               ) : tasks.length === 0 ? (
-                <tr><td colSpan={10} className='px-4 py-12 text-center'><p className='text-muted-foreground text-sm'>暂无任务记录</p></td></tr>
+                <tr><td colSpan={10} className='px-4 py-12 text-center'><p className='text-muted-foreground text-sm'>{failed ? '获取日志失败，请重试' : '暂无任务记录'}</p></td></tr>
               ) : tasks.map((task) => {
                 const statusConf = STATUS_CONFIG[task.status] || STATUS_CONFIG.processing
                 const StatusIcon = statusConf.icon

@@ -30,32 +30,34 @@ export interface ModelFilterState {
   owners: string[]
 }
 
-function matchesSearch(model: PricingModel, raw: string): boolean {
-  const query = raw.trim().toLowerCase()
-  if (!query) return true
-  return (
-    model.name.toLowerCase().includes(query) ||
-    (model.owner || '').toLowerCase().includes(query) ||
-    (model.tags || '').toLowerCase().includes(query) ||
-    (model.description || '').toLowerCase().includes(query)
-  )
+export function indexModels(models: PricingModel[]) {
+  const types = new Set<string>()
+  const tags = new Set<string>()
+  const entries = models.map(model => {
+    if (model.type) types.add(model.type)
+    const keys = [...new Set(parseTags(model.tags).map(tagKey))]
+    for (const key of keys) tags.add(key)
+    const searchable = [model.name, model.owner, model.tags, model.description]
+      .map(value => (value || '').toLowerCase())
+    return { model, owner: normalizeOwner(model.owner), keys, searchable }
+  })
+  return { entries, types: [...types].sort(), tags: [...tags].sort() }
 }
 
 // 每个维度只受其它维度限制。单次遍历同时得到筛选结果和所有选项的数量。
-export function filterModels(models: PricingModel[], filters: ModelFilterState) {
+export function filterModels(index: ReturnType<typeof indexModels>, filters: ModelFilterState) {
   const filteredModels: PricingModel[] = []
   const owners = new Map<string, number>()
   const types = new Map<string, number>()
   const tags = new Map<string, number>()
   const selectedOwners = new Set(filters.owners)
   const add = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
-  for (const model of models) {
-    if (!matchesSearch(model, filters.search)) continue
-    const owner = normalizeOwner(model.owner)
-    const keys = new Set(parseTags(model.tags).map(tagKey))
+  const query = filters.search.trim().toLowerCase()
+  for (const { model, owner, keys, searchable } of index.entries) {
+    if (query && !searchable.some(text => text.includes(query))) continue
     const ownerOK = !selectedOwners.size || selectedOwners.has(owner)
     const typeOK = filters.type === FILTER_ALL || model.type === filters.type
-    const tagOK = filters.tag === FILTER_ALL || keys.has(filters.tag)
+    const tagOK = filters.tag === FILTER_ALL || keys.includes(filters.tag)
     if (ownerOK && typeOK && tagOK) filteredModels.push(model)
     if (typeOK && tagOK) {
       add(owners, FILTER_ALL)

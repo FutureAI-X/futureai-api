@@ -1,12 +1,16 @@
+import { OwnerLogo } from '../components/OwnerLogo'
 import lake from '../assets/sample-lake2.webp'
 import night from '../assets/sample-night.webp'
 import brand from '../assets/brand.webp'
 import { type AnchorHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
 import { SiteHeader } from '../components/SiteHeader'
-import { useSiteUser } from '../lib/useSiteUser'
+import { useHydrated, useSiteUser } from '../lib/useSiteUser'
 import { SiteBackdrop } from '../components/SiteBackdrop'
 import './Home.css'
+
+const icons = typeof __HOME_IMAGES__ === 'undefined' ? {} : __HOME_IMAGES__
+const icon = (src: string) => icons[src] ?? { src }
 
 /** Internal links stay inside the HashRouter shell; external/hash links stay native. */
 function A({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
@@ -16,6 +20,8 @@ function A({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { href:
 
 export function Home() {
   const user = useSiteUser()
+  // 首屏样张优先下载，折叠线下的装饰图标在水合后再按需加载。
+  const hydrated = useHydrated()
   const loginHref = user ? '/dashboard/profile' : '/login'
 
   return (
@@ -69,13 +75,13 @@ export function Home() {
     <section className="logos-strip" aria-label="模型厂商">
       <div className="wrap logos-inner">
         <div className="logos-row">
-          <div className="logo-item sm"><img loading="lazy" fetchPriority="low" src="/logos/openai.svg" alt="" /><span>OpenAI</span></div>
-          <div className="logo-item"><img loading="lazy" fetchPriority="low" src="/logos/deepseek.svg" alt="" /><span>DeepSeek</span></div>
-          <div className="logo-item sm"><img loading="lazy" fetchPriority="low" src="/logos/bytedance.svg" alt="" /><span>ByteDance</span></div>
-          <div className="logo-item"><img loading="lazy" fetchPriority="low" src="/logos/minimax.svg" alt="" /><span>MiniMax</span></div>
-          <div className="logo-item wide"><img loading="lazy" fetchPriority="low" src="/logos/moss.svg" alt="" /><span>MOSS</span></div>
-          <div className="logo-item"><img loading="lazy" fetchPriority="low" src="/logos/alibaba.svg" alt="" /><span>Alibaba</span></div>
-          <div className="logo-item"><img loading="lazy" fetchPriority="low" src="/logos/sandai.svg" alt="" /><span>Sand.ai</span></div>
+          <div className="logo-item sm"><OwnerLogo name="openai" /><span>OpenAI</span></div>
+          <div className="logo-item"><OwnerLogo name="deepseek" /><span>DeepSeek</span></div>
+          <div className="logo-item sm"><OwnerLogo name="bytedance" /><span>ByteDance</span></div>
+          <div className="logo-item"><OwnerLogo name="minimax" /><span>MiniMax</span></div>
+          <div className="logo-item wide"><OwnerLogo name="moss" /><span>MOSS</span></div>
+          <div className="logo-item"><OwnerLogo name="alibaba" /><span>Alibaba</span></div>
+          <div className="logo-item"><OwnerLogo name="sandai" /><span>Sand.ai</span></div>
         </div>
       </div>
     </section>
@@ -91,19 +97,19 @@ export function Home() {
         </div>
         <div className="suite-cards">
           <A className="suite-tile tile-image" href="/docs/image">
-            <div className="tile-top"><span className="tile-icon"><img loading="lazy" decoding="async" src="/home/app-image.png" alt="FutureAI Image 图标" /></span><span className="tile-meta"><b>01 / 图像</b><span>Windows · macOS</span></span></div>
+            <div className="tile-top"><span className="tile-icon">{hydrated && <img loading="lazy" decoding="async" {...icon('/home/app-image.png')} fetchPriority="low" alt="FutureAI Image 图标" />}</span><span className="tile-meta"><b>01 / 图像</b><span>Windows · macOS</span></span></div>
             <h3>FutureAI Image</h3>
             <p>从文字到图像，多模型一站创作。支持参考图、画幅与分辨率设置。</p>
             <span className="tile-link">查看使用指南 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
           </A>
           <A className="suite-tile tile-video" href="/docs/video">
-            <div className="tile-top"><span className="tile-icon"><img loading="lazy" decoding="async" src="/home/app-video.png" alt="FutureAI Video 图标" /></span><span className="tile-meta"><b>02 / 视频</b><span>Windows · macOS</span></span></div>
+            <div className="tile-top"><span className="tile-icon">{hydrated && <img loading="lazy" decoding="async" {...icon('/home/app-video.png')} fetchPriority="low" alt="FutureAI Video 图标" />}</span><span className="tile-meta"><b>02 / 视频</b><span>Windows · macOS</span></span></div>
             <h3>FutureAI Video</h3>
             <p>从首帧到尾帧，让角色、光影与动作保持一致。参考素材，一起入镜。</p>
             <span className="tile-link">查看使用指南 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
           </A>
           <A className="suite-tile tile-audio" href="/docs/audio">
-            <div className="tile-top"><span className="tile-icon"><img loading="lazy" decoding="async" src="/home/app-audio.png" alt="FutureAI Audio 图标" /></span><span className="tile-meta"><b>03 / 语音</b><span>Windows · macOS</span></span></div>
+            <div className="tile-top"><span className="tile-icon">{hydrated && <img loading="lazy" decoding="async" {...icon('/home/app-audio.png')} fetchPriority="low" alt="FutureAI Audio 图标" />}</span><span className="tile-meta"><b>03 / 语音</b><span>Windows · macOS</span></span></div>
             <h3>FutureAI Audio</h3>
             <p>把文字变成自然的声音。内置多款音色，支持导出 WAV 音频。</p>
             <span className="tile-link">查看使用指南 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
@@ -223,7 +229,7 @@ export function Home() {
           </div>
           <div className="orbit" aria-hidden="true">
             <div className="ring r1"></div><div className="ring r2"></div><div className="ring r3"></div>
-            <img loading="lazy" className="star" src="/home/logo-mark-lime.png" alt="" />
+            {hydrated && <img loading="lazy" className="star" {...icon('/home/logo-mark-lime.png')} fetchPriority="low" alt="" />}
             <span className="sat s1"></span><span className="sat s2"></span>
             <span className="label">为下一次创作而生</span>
           </div>

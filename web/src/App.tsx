@@ -2,7 +2,7 @@ import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import { lazy, useEffect, type ComponentType } from 'react'
 
 import { Home } from './pages/Home'
-import { loadAdmin, loadDashboard, loadDocs, loadLogin, loadPricing, loadTools } from './lib/routes'
+import { loadAdmin, loadModels, loadDashboard, loadDocs, loadLogin, loadPricing, loadTools } from './lib/routes'
 
 function lazyPage(load: () => Promise<ComponentType>) {
   return lazy(async () => {
@@ -35,7 +35,7 @@ const CreditLogs = lazyPage(() => loadTools().then(m => m.CreditLogs))
 const AdminUsers = lazyPage(() => loadAdmin().then(m => m.AdminUsers))
 const AdminVendors = lazyPage(() => loadAdmin().then(m => m.AdminVendors))
 const AdminEndpoints = lazyPage(() => loadAdmin().then(m => m.AdminEndpoints))
-const AdminModels = lazyPage(() => loadAdmin().then(m => m.AdminModels))
+const AdminModels = lazyPage(() => loadModels().then(m => m.AdminModels))
 const AdminVendorModels = lazyPage(() => loadAdmin().then(m => m.AdminVendorModels))
 const AdminCreditLogs = lazyPage(() => loadAdmin().then(m => m.AdminCreditLogs))
 const AdminTaskLogs = lazyPage(() => loadAdmin().then(m => m.AdminTaskLogs))

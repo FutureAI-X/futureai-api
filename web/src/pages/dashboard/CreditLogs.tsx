@@ -1,5 +1,5 @@
-import { pageRequest } from '../../lib/page-request'
-import { useState, useEffect, useCallback } from 'react'
+import { useLogPage } from '../../lib/useLogPage'
+import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { CopyButton } from '../../components/CopyButton'
@@ -10,8 +10,6 @@ import {
   creditLogType,
   formatCreditLogDelta,
 } from '../../lib/credit-log'
-
-const BASE = '/api/user'
 
 interface CreditLog {
   id: number
@@ -41,26 +39,12 @@ function formatTime(timeStr?: string): string {
 }
 
 export function CreditLogs() {
-  const [logs, setLogs] = useState<CreditLog[]>([])
-  const [loading, setLoading] = useState(true)
-  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
-  const loadLogs = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await pageRequest(`${BASE}/credit-logs?page=${page}&page_size=${pageSize}`, localStorage.getItem('token'))
-      const data = await res.json()
-      if (data.success) {
-        setLogs(data.data.items || [])
-        setTotal(data.data.total || 0)
-      }
-    } catch { /* ignore */ }
-    finally { setLoading(false) }
-  }, [page, pageSize])
-
-  useEffect(() => { loadLogs() }, [loadLogs])
+  const { items: logs, total, loading, failed } = useLogPage<CreditLog>(
+    '/api/user/credit-logs', page, pageSize
+  )
 
   return (
     <div data-page-fill className='flex h-full min-h-0 flex-col gap-6'>
@@ -87,7 +71,7 @@ export function CreditLogs() {
               {loading ? (
                 <tr><td colSpan={6} className='px-4 py-12 text-center'><Loader2 className='text-muted-foreground mx-auto size-6 animate-spin' /></td></tr>
               ) : logs.length === 0 ? (
-                <tr><td colSpan={6} className='px-4 py-12 text-center'><p className='text-muted-foreground text-sm'>暂无积分记录</p></td></tr>
+                <tr><td colSpan={6} className='px-4 py-12 text-center'><p className='text-muted-foreground text-sm'>{failed ? '获取日志失败，请重试' : '暂无积分记录'}</p></td></tr>
               ) : logs.map((log) => {
                 const typeConf = creditLogType(log.type)
                 const TypeIcon = typeConf.icon

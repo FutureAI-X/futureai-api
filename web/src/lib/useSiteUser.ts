@@ -18,8 +18,12 @@ function readStoredUser(): SiteUser | null {
 
 // 预渲染不含账号信息。首次水合时与静态内容一致，随后使用本机登录状态。
 const subscribe = () => () => {}
+export function useHydrated() {
+  return useSyncExternalStore(subscribe, () => true, () => false)
+}
+
 export function useSiteUser() {
-  const hydrated = useSyncExternalStore(subscribe, () => true, () => false)
+  const hydrated = useHydrated()
   const [user] = useState(() => typeof window === 'undefined' ? null : readStoredUser())
   return hydrated ? user : null
 }

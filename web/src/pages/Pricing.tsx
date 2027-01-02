@@ -15,11 +15,11 @@ import { formatCredits } from '../lib/credits'
 import {
   FILTER_ALL,
   filterModels,
-  parseTags,
-  tagKey,
+  indexModels,
   type FilterOption,
 } from '../lib/model-filters'
-import { normalizeOwner, OWNER_UNKNOWN_LABEL } from '../lib/owner'
+import { OWNER_UNKNOWN_LABEL } from '../lib/owner'
+import { OwnerLogo } from '../components/OwnerLogo'
 import { ownerLogoUrl } from '../lib/owner-logo'
 
 function shortTypeLabel(value?: string) {
@@ -80,7 +80,7 @@ const ModelCard = memo(function ModelCard({ model, onOpen }: { model: PricingMod
     <article className='model-card' onClick={handleOpen}>
       <div className='mc-top'>
         <span className='mc-owner'>
-          {logoUrl ? <img loading="lazy" src={logoUrl} alt='' /> : <span className='mc-owner-fallback'>{ownerInitial}</span>}
+          {logoUrl ? <OwnerLogo name={model.owner} /> : <span className='mc-owner-fallback'>{ownerInitial}</span>}
           {ownerLabel}
         </span>
         {typeLabel ? <span className={`mc-type ${typeTone(model.type)}`}>{typeLabel}</span> : null}
@@ -146,11 +146,11 @@ export function Pricing() {
     return () => { active = false }
   }, [])
 
-  const sourceModels = useMemo(() => data?.models || [], [data?.models])
+  const catalog = useMemo(() => indexModels(data?.models || []), [data?.models])
 
   const { filteredModels, owners, types, tags: tagCounts } = useMemo(() =>
-    filterModels(sourceModels, { search, type: typeFilter, tag: tagFilter, owners: ownerFilters }),
-  [sourceModels, search, typeFilter, tagFilter, ownerFilters])
+    filterModels(catalog, { search, type: typeFilter, tag: tagFilter, owners: ownerFilters }),
+  [catalog, search, typeFilter, tagFilter, ownerFilters])
 
   // 开发者分组：key 归一化，label 取出现次数最多的原始写法
   const ownerFacets = useMemo(() => {
@@ -161,8 +161,7 @@ export function Pricing() {
       order: number
     }>()
 
-    sourceModels.forEach((model, order) => {
-      const key = normalizeOwner(model.owner)
+    catalog.entries.forEach(({ model, owner: key }, order) => {
       const raw = (model.owner || '').trim()
       let facet = map.get(key)
       if (!facet) {
@@ -185,7 +184,7 @@ export function Pricing() {
         })
         return { key: facet.key, label }
       })
-  }, [sourceModels])
+  }, [catalog])
 
   // 各筛选项的数量都按「其它已选条件」动态统计，避免多选时出现 0 结果。
   const ownerOptions: FilterOption[] = useMemo(() => [
@@ -198,9 +197,7 @@ export function Pricing() {
   ], [ownerFacets, owners])
 
   const typeOptions: FilterOption[] = useMemo(() => {
-    const presentTypes = Array.from(
-      new Set(sourceModels.map((m) => m.type).filter((t): t is string => !!t))
-    ).sort()
+    const presentTypes = catalog.types
     return [
       { value: FILTER_ALL, label: '全部类型', count: types.get(FILTER_ALL) ?? 0 },
       ...presentTypes.map((type) => ({
@@ -209,12 +206,10 @@ export function Pricing() {
         count: types.get(type) ?? 0,
       })),
     ]
-  }, [sourceModels, types])
+  }, [catalog, types])
 
   const tagOptions: FilterOption[] = useMemo(() => {
-    const tags = Array.from(
-      new Set(sourceModels.flatMap((m) => parseTags(m.tags).map(tagKey)))
-    ).sort()
+    const tags = catalog.tags
     return [
       { value: FILTER_ALL, label: '全部标签', count: tagCounts.get(FILTER_ALL) ?? 0 },
       ...tags.map((tag) => ({
@@ -223,7 +218,7 @@ export function Pricing() {
         count: tagCounts.get(tag) ?? 0,
       })),
     ]
-  }, [sourceModels, tagCounts])
+  }, [catalog, tagCounts])
 
   const toggleOwner = useCallback((key: string) => {
     setOwnerFilters((prev) => (
@@ -297,7 +292,7 @@ export function Pricing() {
     )
   }
 
-  const totalCount = sourceModels.length
+  const totalCount = catalog.entries.length
   const ownerCount = ownerFacets.length
   const typeCount = typeOptions.length - 1
 

@@ -3,6 +3,7 @@ export const loadPricing = () => import('../pages/Pricing')
 export const loadDocs = () => import('../pages/Docs')
 export const loadDashboard = () => import('../pages/dashboard/overview')
 export const loadTools = () => import('../pages/dashboard/routes')
+export const loadModels = () => import('../pages/admin/Models')
 export const loadAdmin = () => import('../pages/admin/routes')
 
 // 只预取代码，不在悬停时读取用户数据。
@@ -31,12 +32,20 @@ export function installNavigationHints() {
     const load = path === '/login' || (path.startsWith('/dashboard') && !localStorage.getItem('token')) ? loadLogin
       : path === '/pricing' ? loadPricing
       : path.startsWith('/docs') ? loadDocs
+      : path === '/dashboard/admin/models' ? loadModels
       : path.startsWith('/dashboard/admin/') ? loadAdmin
       : /^\/dashboard\/(api-keys|task-logs|credit-logs)$/.test(path) ? loadTools
       : path.startsWith('/dashboard') ? loadDashboard : null
     if (load) void load().catch(() => {})
   }
-  document.addEventListener('pointerover', warm)
+  // 鼠标扫过导航时不抢占当前页面带宽，按下或键盘聚焦仍立即加载。
+  let hoverTimer: number | undefined
+  document.addEventListener('pointerover', event => {
+    if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return
+    if (event.target.closest('a')) hoverTimer = window.setTimeout(() => warm(event), 90)
+  })
+  document.addEventListener('pointerout', () => window.clearTimeout(hoverTimer))
+  document.addEventListener('pointerdown', () => window.clearTimeout(hoverTimer))
   document.addEventListener('pointerdown', warm)
   document.addEventListener('focusin', warm)
 }

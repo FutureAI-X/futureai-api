@@ -2,7 +2,10 @@
 // 此函数运行在浏览器中，不能引用本模块的其它变量。
 export function bootstrap(files) {
   const path = location.hash.slice(1).split('?')[0] || '/'
+  const hinted = new Set()
   function hint(href, rel, as) {
+    if (hinted.has(href)) return
+    hinted.add(href)
     const link = document.createElement('link')
     link.rel = rel
     if (as !== 'image') link.crossOrigin = 'anonymous'
@@ -27,12 +30,15 @@ export function bootstrap(files) {
   const pages = []
   if (path === '/pricing') pages.push('pricing')
   if (path === '/login') pages.push('login')
-  if (path.startsWith('/docs')) pages.push('docs')
+  if (path.startsWith('/docs')) {
+    pages.push('docs')
+  }
   if (path.startsWith('/dashboard')) {
     if (!token) pages.push('login')
     else {
       pages.push('overview')
-      if (path.startsWith('/dashboard/admin/')) pages.push('admin')
+      if (path === '/dashboard/admin/models') pages.push('models')
+      else if (path.startsWith('/dashboard/admin/')) pages.push('admin')
       if (/^\/dashboard\/(api-keys|task-logs|credit-logs)$/.test(path)) pages.push('tools')
     }
   }
@@ -44,6 +50,8 @@ export function bootstrap(files) {
   // 只在真正导航时预取数据。一次性移交给页面，避免缓存余额或密钥。
   const urls = {
     '/pricing': '/api/pricing',
+    '/dashboard/admin/task-logs': '/api/admin/task-logs?page=1&page_size=20',
+    '/dashboard/admin/credit-logs': '/api/admin/credit-logs?page=1&page_size=20',
     '/dashboard/profile': '/api/user/info',
     '/dashboard/wallet': '/api/user/info',
     '/dashboard/api-keys': '/api/user/tokens',
@@ -52,6 +60,7 @@ export function bootstrap(files) {
   }
   let pending
   window.preparePage = (next, auth) => {
+    if (files.docsImages[next]) hint(files.docsImages[next], 'preload', 'image')
     const url = urls[next]
     if (!Object.hasOwn(urls, next) || (!auth && next !== '/pricing')) {
       pending = undefined
@@ -59,15 +68,18 @@ export function bootstrap(files) {
     }
     const key = next === '/pricing' ? null : auth
     if (pending?.url === url && pending.key === key) return
-    const request = fetch(url, { headers: key ? { Authorization: 'Bearer ' + key } : {} })
-    const entry = { url, key, request }
+    pending?.controller.abort()
+    const controller = new AbortController()
+    const request = fetch(url, { signal: controller.signal, headers: key ? { Authorization: 'Bearer ' + key } : {} })
+    const entry = { url, key, request, controller }
     pending = entry
     request.catch(() => { if (pending === entry) pending = undefined })
     setTimeout(() => { if (pending === entry) pending = undefined }, 15000)
   }
-  window.takePageRequest = (url, key) => {
+  window.takePageRequest = (url, key, signal) => {
     if (!pending || pending.url !== url || pending.key !== key) return
-    const request = pending.request
+    const { request, controller } = pending
+    signal?.addEventListener('abort', () => controller.abort(), { once: true })
     pending = undefined
     return request
   }

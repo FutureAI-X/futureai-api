@@ -1,4 +1,3 @@
-import { pageRequest } from '../lib/page-request'
 const BASE = '/api/user'
 
 function authHeaders(): Record<string, string> {
@@ -34,27 +33,6 @@ export interface TaskLog {
   // query_response 属于上游原始响应，后端只对管理员返回，个人端不返回。
   created_at: string
   updated_at: string
-}
-
-export interface TaskLogListResponse {
-  items: TaskLog[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export function getTaskLogs(params: {
-  page?: number
-  page_size?: number
-  status?: string
-}) {
-  const searchParams = new URLSearchParams()
-  if (params.page) searchParams.set('page', params.page.toString())
-  if (params.page_size) searchParams.set('page_size', params.page_size.toString())
-  if (params.status) searchParams.set('status', params.status)
-
-  return pageRequest(`${BASE}/task-logs?${searchParams}`, localStorage.getItem('token'))
-    .then(res => res.json() as Promise<{ success: boolean; data: TaskLogListResponse }>)
 }
 
 export function getTaskLogDetail(id: number) {

@@ -119,16 +119,6 @@ export interface AdminCreditLog {
   created_at: string
 }
 
-export function getAdminCreditLogs(params: { page?: number; page_size?: number; user_id?: number }) {
-  const query = new URLSearchParams()
-  if (params.page) query.set('page', String(params.page))
-  if (params.page_size) query.set('page_size', String(params.page_size))
-  if (params.user_id) query.set('user_id', String(params.user_id))
-  return request<{ success: boolean; data: { items: AdminCreditLog[]; total: number; page: number; page_size: number } }>(
-    `${BASE}/credit-logs?${query}`
-  )
-}
-
 // ── 任务日志（全部用户） ──
 export interface AdminTaskLog {
   id: number
@@ -146,17 +136,6 @@ export interface AdminTaskLog {
   query_response?: string
   created_at: string
   updated_at: string
-}
-
-export function getAdminTaskLogs(params: { page?: number; page_size?: number; status?: string; user_id?: number }) {
-  const query = new URLSearchParams()
-  if (params.page) query.set('page', String(params.page))
-  if (params.page_size) query.set('page_size', String(params.page_size))
-  if (params.status) query.set('status', params.status)
-  if (params.user_id) query.set('user_id', String(params.user_id))
-  return request<{ success: boolean; data: { items: AdminTaskLog[]; total: number; page: number; page_size: number } }>(
-    `${BASE}/task-logs?${query}`
-  )
 }
 
 export function getAdminTaskLogDetail(id: number) {

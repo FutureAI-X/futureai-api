@@ -41,7 +41,11 @@ export interface DocGroup {
 }
 
 // public/ 下的静态资源。用 BASE_URL 拼接，部署在子路径时也不用改。
-const image = (name: string) => `${import.meta.env.BASE_URL}docs/${name}`
+const screenshots = typeof __DOC_IMAGES__ === 'undefined' ? {} : __DOC_IMAGES__
+function image(name: string): WebImage {
+  const src = `${import.meta.env.BASE_URL}docs/${name}`
+  return screenshots[src] ?? { src }
+}
 
 // ── 一、账号与积分 ──
 const accountCredits = (
@@ -143,12 +147,12 @@ const contact = (
 
     <div className='mt-6 grid gap-4 sm:grid-cols-3'>
       <QrCard
-        src={image('contact-qq-group.png')}
+        {...image('contact-qq-group.png')}
         label='QQ 群'
         hint='进群后找群主'
       />
-      <QrCard src={image('contact-qq.png')} label='QQ' />
-      <QrCard src={image('contact-wechat.png')} label='微信' />
+      <QrCard {...image('contact-qq.png')} label='QQ' />
+      <QrCard {...image('contact-wechat.png')} label='微信' />
     </div>
   </div>
 )
@@ -167,8 +171,8 @@ const payment = (
     </Callout>
 
     <div className='mx-auto mt-6 grid max-w-[33rem] gap-4 sm:grid-cols-2'>
-      <QrCard src={image('payment-alipay.png')} label='支付宝' />
-      <QrCard src={image('payment-wechat.png')} label='微信' />
+      <QrCard {...image('payment-alipay.png')} label='支付宝' />
+      <QrCard {...image('payment-wechat.png')} label='微信' />
     </div>
   </div>
 )
@@ -187,7 +191,7 @@ const apiKey = (
           登录 FutureAI API 后，进入控制台，选择左侧「API Keys」菜单，点击「新建」即可。
         </p>
         <DocImage
-          src={image('api-key-entry.png')}
+          {...image('api-key-entry.png')}
           alt='控制台 → API Keys → 新建'
           hint='截图内容：控制台左侧 API Keys 菜单和「新建」按钮。'
         />
@@ -195,7 +199,7 @@ const apiKey = (
       <Step n={2} title='填入名称'>
         <p>此名称您可以自行命名，仅用于区分不同的 Key。</p>
         <DocImage
-          src={image('api-key-name.png')}
+          {...image('api-key-name.png')}
           alt='新建 API Key 弹框中填入名称'
           hint='截图内容：新建 API Key 弹框中的名称输入框。'
         />
@@ -206,7 +210,7 @@ const apiKey = (
           在关闭弹框后将不会再次显示，如忘记可重新创建。
         </p>
         <DocImage
-          src={image('api-key-created.png')}
+          {...image('api-key-created.png')}
           alt='创建完成后复制 API Key'
           hint='截图内容：创建成功弹框和复制按钮。'
         />
@@ -257,7 +261,7 @@ const imageAccess = (
       <Step n={2} title='填入模型管理'>
         <p>打开模型管理页面，把 API Key 填入对应输入框。</p>
         <DocImage
-          src={image('futureai-image-settings.png')}
+          {...image('futureai-image-settings.png')}
           alt='FutureAI Image 模型管理页面'
           hint='截图内容：FutureAI Image 模型管理页面，包含 API Key 与 API 域名输入框。'
         />
@@ -313,7 +317,7 @@ const videoAccess = (
       <Step n={2} title='填入模型管理'>
         <p>打开 FutureAI Video 左侧的「模型管理」，把 API Key 填入对应输入框。</p>
         <DocImage
-          src={image('futureai-video-settings.png')}
+          {...image('futureai-video-settings.png')}
           alt='FutureAI Video 模型管理页面'
           hint='截图内容：FutureAI Video 模型管理页面，包含 API Key 与 API 域名输入框。'
         />
@@ -378,7 +382,7 @@ const audioAccess = (
       <Step n={2} title='填入模型管理'>
         <p>打开 FutureAI Audio 左侧的「模型管理」，把 API Key 填入对应输入框。</p>
         <DocImage
-          src={image('futureai-audio-settings.png')}
+          {...image('futureai-audio-settings.png')}
           alt='FutureAI Audio 模型管理页面'
           hint='截图内容：FutureAI Audio 模型管理页面，包含 API Key 与 API 域名输入框。'
         />

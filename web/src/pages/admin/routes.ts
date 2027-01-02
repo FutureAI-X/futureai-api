@@ -1,7 +1,6 @@
 export { AdminUsers } from './Users'
 export { AdminVendors } from './Vendors'
 export { AdminEndpoints } from './Endpoints'
-export { AdminModels } from './Models'
 export { AdminVendorModels } from './VendorModels'
 export { AdminCreditLogs } from './CreditLogs'
 export { AdminTaskLogs } from './TaskLogs'
