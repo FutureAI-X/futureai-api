@@ -5,13 +5,13 @@ import { cn } from '../../lib/utils'
 import { SiteHeader } from '../../components/SiteHeader'
 import { SiteBackdrop } from '../../components/SiteBackdrop'
 import { SidebarNote } from '../../components/SidebarNote'
+import { MobileSectionNav } from '../../components/MobileSectionNav'
 
 export function DashboardLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const mobileNavButtonRef = useRef<HTMLButtonElement>(null)
+  const outletRef = useRef<HTMLDivElement>(null)
 
   const isRoot = useMemo(() => {
     try {
@@ -80,21 +80,25 @@ export function DashboardLayout() {
     }
   }, [navigate])
 
+  // 移动端表格卡片用 data-label 显示列名；数据异步渲染后自动补齐。
   useEffect(() => {
-    setMobileNavOpen(false)
-  }, [location.pathname])
-
-  useEffect(() => {
-    if (!mobileNavOpen) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileNavOpen(false)
-        mobileNavButtonRef.current?.focus()
-      }
+    const root = outletRef.current
+    if (!root) return
+    const labelTables = () => {
+      root.querySelectorAll('table').forEach((table) => {
+        const headers = Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent?.trim() ?? '')
+        table.querySelectorAll<HTMLTableCellElement>('tbody td').forEach((cell) => {
+          if (cell.colSpan > 1) return
+          const label = headers[cell.cellIndex]
+          if (label) cell.dataset.label = label
+        })
+      })
     }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [mobileNavOpen])
+    labelTables()
+    const observer = new MutationObserver(labelTables)
+    observer.observe(root, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <div className='futureai-landing'>
@@ -168,41 +172,14 @@ export function DashboardLayout() {
           </aside>
 
           <main className='console-main'>
-            <div className='console-mobile-nav'>
-              <button
-                ref={mobileNavButtonRef}
-                type='button'
-                className='console-mobile-toggle'
-                aria-expanded={mobileNavOpen}
-                aria-controls='console-mobile-menu'
-                onClick={() => setMobileNavOpen((open) => !open)}
-              >
-                <span className='console-mobile-current'><small>控制台 · 当前页面</small><strong>{currentItem?.title ?? '菜单'}</strong></span>
-                <span className='console-mobile-action'><PanelLeft aria-hidden='true' />{mobileNavOpen ? '收起菜单' : '全部菜单'}</span>
-              </button>
-              {mobileNavOpen && (
-                <nav className='console-mobile-menu' id='console-mobile-menu' aria-label='控制台导航'>
-                  {numberedNav.map((group) => (
-                    <div className='console-group' key={group.group}>
-                      <p className='console-group-label'>{group.group}</p>
-                      {group.items.map((item) => (
-                        <Link
-                          key={item.href}
-                          to={item.href}
-                          className={cn('console-link', location.pathname === item.href && 'active')}
-                          aria-current={location.pathname === item.href ? 'page' : undefined}
-                          onClick={() => setMobileNavOpen(false)}
-                        >
-                          <span className='idx'>{item.index}</span>
-                          {item.title}
-                        </Link>
-                      ))}
-                    </div>
-                  ))}
-                </nav>
-              )}
-            </div>
-            <div className='console-outlet'>
+            <MobileSectionNav
+              id='console-mobile-menu'
+              eyebrow='控制台 · 当前页面'
+              currentTitle={currentItem?.title ?? '菜单'}
+              groups={numberedNav.map(({ group, items }) => ({ title: group, items }))}
+              ariaLabel='控制台导航'
+            />
+            <div className='console-outlet' ref={outletRef}>
               <Outlet />
             </div>
           </main>

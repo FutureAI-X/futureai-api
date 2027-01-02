@@ -2,7 +2,17 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { SiteHeader } from '../components/SiteHeader'
 import { SiteBackdrop } from '../components/SiteBackdrop'
 import { SidebarNote } from '../components/SidebarNote'
+import { MobileSectionNav } from '../components/MobileSectionNav'
 import { DOC_GROUPS, DOCS } from '../docs/content'
+
+const DOC_NAV_GROUPS = DOC_GROUPS.map((group) => ({
+  title: group.title,
+  items: group.items.map((entry) => ({
+    title: entry.title,
+    href: `/docs/${entry.slug}`,
+    index: String(DOCS.findIndex((doc) => doc.slug === entry.slug) + 1).padStart(2, '0'),
+  })),
+}))
 
 export function Docs() {
   const { slug } = useParams<{ slug: string }>()
@@ -53,17 +63,13 @@ export function Docs() {
             </aside>
 
             <article className='docs-main'>
-              <nav className='docs-mobile-nav' aria-label='文档目录'>
-                {DOCS.map((entry) => (
-                  <Link
-                    key={entry.slug}
-                    to={`/docs/${entry.slug}`}
-                    className={entry.slug === doc.slug ? 'active' : undefined}
-                  >
-                    {entry.title}
-                  </Link>
-                ))}
-              </nav>
+              <MobileSectionNav
+                id='docs-mobile-menu'
+                eyebrow='文档中心 · 当前页面'
+                currentTitle={doc.title}
+                groups={DOC_NAV_GROUPS}
+                ariaLabel='文档目录'
+              />
 
               <header className='docs-head'>
                 <div className='eyebrow'><span className='dot'></span><span>Documentation</span><span className='slash'>/</span><span>使用指南</span></div>
