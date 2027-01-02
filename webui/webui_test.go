@@ -243,3 +243,13 @@ func TestCachePolicyFor(t *testing.T) {
 		}
 	}
 }
+
+func TestMissingAssetDoesNotFallBackToHTML(t *testing.T) {
+	engine := newTestEngine(t, true)
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		rec := doRequest(engine, method, "/assets/old-hash.js")
+		if rec.Code != http.StatusNotFound || rec.Header().Get("Cache-Control") != "no-store" || strings.Contains(rec.Body.String(), indexBody) {
+			t.Fatalf("%s missing asset: %d %v %q", method, rec.Code, rec.Header(), rec.Body.String())
+		}
+	}
+}

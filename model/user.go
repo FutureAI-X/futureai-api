@@ -311,20 +311,6 @@ func GetUserByID(id int) (*User, error) {
 	return &user, nil
 }
 
-// GetUsernameMap 获取用户ID到用户名的映射
-func GetUsernameMap() (map[int]string, error) {
-	var users []User
-	err := DB.Select("id", "username").Find(&users).Error
-	if err != nil {
-		return nil, err
-	}
-	m := make(map[int]string, len(users))
-	for _, u := range users {
-		m[u.ID] = u.Username
-	}
-	return m, nil
-}
-
 // GetUsers 分页查询用户列表，支持关键词搜索
 func GetUsers(page, pageSize int, keyword string) ([]User, int64, error) {
 	var users []User
@@ -343,7 +329,7 @@ func GetUsers(page, pageSize int, keyword string) ([]User, int64, error) {
 	// 按创建时间倒序：最近注册的用户排在最前。id 作次级排序键，
 	// 保证 created_at 相同（同一秒内的批量导入）时翻页顺序稳定。
 	offset := (page - 1) * pageSize
-	if err := query.Order("created_at DESC, id DESC").Offset(offset).Limit(pageSize).Find(&users).Error; err != nil {
+	if err := query.Omit("password", "token_version").Order("created_at DESC, id DESC").Offset(offset).Limit(pageSize).Find(&users).Error; err != nil {
 		return nil, 0, err
 	}
 

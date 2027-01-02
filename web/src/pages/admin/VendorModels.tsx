@@ -17,9 +17,8 @@ import {
   updateVendorModelStatus,
   deleteVendorModel,
   type VendorModel,
+  type VendorModelOption,
 } from '../../api/vendor-model'
-import { getVendors, type Vendor } from '../../api/vendor'
-import { getModels, type AdminModel } from '../../api/admin-model'
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog'
 
 const STATUS_CONFIG: Record<number, { label: string; className: string }> = {
@@ -29,8 +28,8 @@ const STATUS_CONFIG: Record<number, { label: string; className: string }> = {
 
 export function AdminVendorModels() {
   const [items, setItems] = useState<VendorModel[]>([])
-  const [vendors, setVendors] = useState<Vendor[]>([])
-  const [models, setModels] = useState<AdminModel[]>([])
+  const [vendors, setVendors] = useState<VendorModelOption[]>([])
+  const [models, setModels] = useState<VendorModelOption[]>([])
   const [loading, setLoading] = useState(true)
 
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -48,10 +47,12 @@ export function AdminVendorModels() {
   const loadAll = useCallback(async () => {
     setLoading(true)
     try {
-      const [vmRes, vRes, mRes] = await Promise.all([getVendorModels(), getVendors(), getModels()])
-      if (vmRes.success) setItems(vmRes.data || [])
-      if (vRes.success) setVendors(vRes.data || [])
-      if (mRes.success) setModels(mRes.data || [])
+      const res = await getVendorModels()
+      if (res.success) {
+        setItems(res.data || [])
+        setVendors(res.vendors || [])
+        setModels(res.models || [])
+      }
     } catch { /* ignore */ }
     finally { setLoading(false) }
   }, [])
@@ -223,7 +224,7 @@ export function AdminVendorModels() {
                 <select value={formVendor} onChange={(e) => setFormVendor(e.target.value)}
                   className='border-border/60 bg-background focus-visible:ring-ring flex h-9 w-full rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none'>
                   <option value=''>请选择供应商</option>
-                  {vendors.filter(v => v.status === 1).map(v => (
+                  {vendors.map(v => (
                     <option key={v.id} value={v.id}>{v.name}</option>
                   ))}
                 </select>
@@ -240,7 +241,7 @@ export function AdminVendorModels() {
                 <select value={formModel} onChange={(e) => setFormModel(e.target.value)}
                   className='border-border/60 bg-background focus-visible:ring-ring flex h-9 w-full rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none'>
                   <option value=''>请选择模型</option>
-                  {models.filter(m => m.status === 1).map(m => (
+                  {models.map(m => (
                     <option key={m.id} value={m.id}>{m.name} ({m.owner})</option>
                   ))}
                 </select>

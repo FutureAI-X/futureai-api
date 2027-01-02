@@ -1,47 +1,9 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useUserInfo } from './useUserInfo'
 import { Coins } from 'lucide-react'
 import { formatCredits } from '../../lib/credits'
 
-interface UserInfo {
-  id: number
-  username: string
-  credits: number
-  used_credits: number
-}
-
 export function Wallet() {
-  const navigate = useNavigate()
-  const [user, setUser] = useState<UserInfo | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const token = localStorage.getItem('token')
-    if (!token) {
-      setLoading(false)
-      return
-    }
-
-    fetch('/api/user/info', {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => {
-        if (res.status === 401) {
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          navigate('/login')
-          return null
-        }
-        return res.json()
-      })
-      .then((res) => {
-        if (res && res.success) {
-          setUser(res.data)
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [navigate])
+  const { user, loading } = useUserInfo()
 
   if (loading) {
     return (

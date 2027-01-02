@@ -143,8 +143,8 @@ type Task struct {
 	DeletedAt gorm.DeletedAt `json:"-" gorm:"index"`
 
 	// 非数据库字段
-	Username  string `json:"username,omitempty" gorm:"-"`
-	ModelName string `json:"model_name,omitempty" gorm:"-"`
+	Username  string `json:"username,omitempty" gorm:"->;-:migration"`
+	ModelName string `json:"model_name,omitempty" gorm:"->;-:migration"`
 }
 
 // TableName 指定表名，并把幂等键的唯一性与 user_id 绑定
@@ -447,108 +447,57 @@ func GetTaskByUserAndIdempotencyKey(userID int, key string) (*Task, error) {
 	return &task, nil
 }
 
-// GetTaskLogs 获取任务日志（分页，管理员用，支持按用户/状态筛选）
+// GetTaskLogs 获取管理员任务列表。总数查询不需要关联表。
 func GetTaskLogs(page, pageSize int, status string, userID int) ([]Task, int64, error) {
-	var tasks []Task
-	var total int64
-
 	query := DB.Model(&Task{})
-	if status != "" {
-		query = query.Where("status = ?", status)
-	}
 	if userID > 0 {
-		query = query.Where("user_id = ?", userID)
+		query = query.Where("tasks.user_id = ?", userID)
 	}
-
-	// 获取总数
-	if err := query.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-
-	// 分页查询
-	offset := (page - 1) * pageSize
-	if err := query.Order("id DESC").Offset(offset).Limit(pageSize).Find(&tasks).Error; err != nil {
-		return nil, 0, err
-	}
-
-	if err := fillTaskUsernames(tasks); err != nil {
-		return nil, 0, err
-	}
-	if err := fillTaskModelNames(tasks); err != nil {
-		return nil, 0, err
-	}
-
-	return tasks, total, nil
+	return taskLogPage(query, page, pageSize, status, true)
 }
 
-// GetTaskLogsByUserID 获取指定用户的任务日志（分页）
+// GetTaskLogsByUserID 个人列表始终限定用户，即使 userID 为零也不放宽条件。
 func GetTaskLogsByUserID(userID int, page, pageSize int, status string) ([]Task, int64, error) {
-	var tasks []Task
-	var total int64
+	return taskLogPage(DB.Model(&Task{}).Where("tasks.user_id = ?", userID), page, pageSize, status, false)
+}
 
-	query := DB.Model(&Task{}).Where("user_id = ?", userID)
+func taskLogPage(query *gorm.DB, page, pageSize int, status string, admin bool) ([]Task, int64, error) {
 	if status != "" {
-		query = query.Where("status = ?", status)
+		query = query.Where("tasks.status = ?", status)
 	}
-
+	var total int64
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 
-	offset := (page - 1) * pageSize
-	if err := query.Order("id DESC").Offset(offset).Limit(pageSize).Find(&tasks).Error; err != nil {
-		return nil, 0, err
+	// 请求体及上游响应仅详情需要。LEFT JOIN 保留模型或用户已不存在的历史记录。
+	columns := "tasks.id, tasks.task_id, tasks.user_id, tasks.model_id, tasks.status, tasks.credits, tasks.credits_refunded, tasks.created_at, tasks.updated_at, models.name AS model_name"
+	query = query.Joins("LEFT JOIN models ON models.id = tasks.model_id")
+	if admin {
+		columns += ", users.username"
+		query = query.Joins("LEFT JOIN users ON users.id = tasks.user_id")
 	}
-
-	if err := fillTaskUsernames(tasks); err != nil {
-		return nil, 0, err
-	}
-	if err := fillTaskModelNames(tasks); err != nil {
-		return nil, 0, err
-	}
-
-	return tasks, total, nil
+	var tasks []Task
+	err := query.Select(columns).Order("tasks.id DESC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&tasks).Error
+	return tasks, total, err
 }
 
-// fillTaskUsernames 为任务列表填充用户名
-func fillTaskUsernames(tasks []Task) error {
-	userMap, err := GetUsernameMap()
-	if err != nil {
-		return err
-	}
-	for i := range tasks {
-		if name, ok := userMap[tasks[i].UserID]; ok {
-			tasks[i].Username = name
-		}
-	}
-	return nil
-}
-
-// fillTaskModelNames 为任务列表填充模型名。
-// 模型被删除时名称为空，由前端显示占位符。
-func fillTaskModelNames(tasks []Task) error {
-	modelMap, err := GetModelNameMap()
-	if err != nil {
-		return err
-	}
-	for i := range tasks {
-		tasks[i].ModelName = modelMap[tasks[i].ModelID]
-	}
-	return nil
-}
-
-// GetTaskByID 根据 ID 获取任务
+// GetTaskByID 获取管理员任务详情。
 func GetTaskByID(id int) (*Task, error) {
 	var task Task
-	err := DB.Where("id = ?", id).First(&task).Error
+	err := DB.Select("tasks.*, users.username").Joins("LEFT JOIN users ON users.id = tasks.user_id").Where("tasks.id = ?", id).First(&task).Error
 	if err != nil {
 		return nil, err
 	}
-	// 填充用户名
-	if userMap, err := GetUsernameMap(); err == nil {
-		if name, ok := userMap[task.UserID]; ok {
-			task.Username = name
-		}
+	return &task, nil
+}
+
+// GetUserTaskDetail 只读取个人详情所需的列，控制器继续检查所属用户。
+func GetUserTaskDetail(id int) (*Task, error) {
+	var task Task
+	err := DB.Select("id", "task_id", "user_id", "status", "error_code", "error_message", "credits", "credits_refunded", "request_body", "created_at", "updated_at").Where("id = ?", id).First(&task).Error
+	if err != nil {
+		return nil, err
 	}
 	return &task, nil
 }

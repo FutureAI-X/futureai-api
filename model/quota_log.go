@@ -20,12 +20,12 @@ type CreditLog struct {
 	UserID    int       `json:"user_id" gorm:"index;not null"`
 	TaskID    string    `json:"task_id" gorm:"index;size:64"`
 	Credits   float64   `json:"credits" gorm:"type:numeric(20,10);not null"` // 变动数额（绝对值，方向由 type + remark 表达）
-	Type      string    `json:"type" gorm:"size:32;not null"`               // deduct=扣除, refund=退还, adjust=管理员调整
-	Remark    string    `json:"remark" gorm:"size:255"`                     // 备注
+	Type      string    `json:"type" gorm:"size:32;not null"`                // deduct=扣除, refund=退还, adjust=管理员调整
+	Remark    string    `json:"remark" gorm:"size:255"`                      // 备注
 	CreatedAt time.Time `json:"created_at"`
 
 	// 非数据库字段
-	Username string `json:"username,omitempty" gorm:"-"`
+	Username string `json:"username,omitempty" gorm:"->;-:migration"`
 }
 
 // TableName 指定表名（原为 quota_logs）
@@ -156,65 +156,28 @@ func RefundCreditsFor(userID int, ref string, amount float64, remark string) err
 
 // GetCreditLogsByUserID 获取用户积分日志
 func GetCreditLogsByUserID(userID int, page, pageSize int) ([]CreditLog, int64, error) {
-	var logs []CreditLog
-	var total int64
-
-	query := DB.Model(&CreditLog{}).Where("user_id = ?", userID)
-
-	if err := query.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-
-	offset := (page - 1) * pageSize
-	if err := query.Order("id DESC").Offset(offset).Limit(pageSize).Find(&logs).Error; err != nil {
-		return nil, 0, err
-	}
-
-	if err := fillCreditLogUsernames(logs); err != nil {
-		return nil, 0, err
-	}
-
-	return logs, total, nil
+	return creditLogPage(DB.Model(&CreditLog{}).Where("credit_logs.user_id = ?", userID), page, pageSize)
 }
 
 // GetAllCreditLogs 获取全部用户积分日志（管理员用，支持按用户筛选）
 func GetAllCreditLogs(page, pageSize int, userID int) ([]CreditLog, int64, error) {
-	var logs []CreditLog
-	var total int64
-
 	query := DB.Model(&CreditLog{})
 	if userID > 0 {
-		query = query.Where("user_id = ?", userID)
+		query = query.Where("credit_logs.user_id = ?", userID)
 	}
+	return creditLogPage(query, page, pageSize)
+}
 
+func creditLogPage(query *gorm.DB, page, pageSize int) ([]CreditLog, int64, error) {
+	var total int64
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-
-	offset := (page - 1) * pageSize
-	if err := query.Order("id DESC").Offset(offset).Limit(pageSize).Find(&logs).Error; err != nil {
-		return nil, 0, err
-	}
-
-	if err := fillCreditLogUsernames(logs); err != nil {
-		return nil, 0, err
-	}
-
-	return logs, total, nil
-}
-
-// fillCreditLogUsernames 为积分日志列表填充用户名
-func fillCreditLogUsernames(logs []CreditLog) error {
-	userMap, err := GetUsernameMap()
-	if err != nil {
-		return err
-	}
-	for i := range logs {
-		if name, ok := userMap[logs[i].UserID]; ok {
-			logs[i].Username = name
-		}
-	}
-	return nil
+	var logs []CreditLog
+	err := query.Select("credit_logs.*, users.username").
+		Joins("LEFT JOIN users ON users.id = credit_logs.user_id").
+		Order("credit_logs.id DESC").Offset((page - 1) * pageSize).Limit(pageSize).Find(&logs).Error
+	return logs, total, err
 }
 
 // GetCreditLogByTaskID 根据任务ID获取积分日志

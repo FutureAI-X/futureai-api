@@ -16,7 +16,17 @@ func AdminGetVendorModels(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "获取列表失败"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"success": true, "data": items})
+	response := gin.H{"success": true, "data": items}
+	if c.Query("options") == "1" {
+		vendors, models, err := model.VendorModelOptions()
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "获取关联选项失败"})
+			return
+		}
+		response["vendors"] = vendors
+		response["models"] = models
+	}
+	c.JSON(http.StatusOK, response)
 }
 
 // AdminCreateVendorModelRequest 创建请求

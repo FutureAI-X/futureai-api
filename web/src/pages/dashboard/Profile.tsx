@@ -1,25 +1,12 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useUserInfo } from './useUserInfo'
 import { User, Mail, AtSign, Pencil, Loader2, Coins, X, KeyRound, Copy, Check } from 'lucide-react'
 import { getUserAvatarFallback } from '../../lib/avatar'
 import { decryptWithKey } from '../../lib/crypto'
 import { formatCredits } from '../../lib/credits'
 
-interface UserInfo {
-  id: number
-  username: string
-  display_name?: string
-  role: number
-  status: number
-  email?: string
-  credits: number
-  used_credits: number
-}
-
 export function Profile() {
-  const navigate = useNavigate()
-  const [user, setUser] = useState<UserInfo | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { user, setUser, loading } = useUserInfo()
   const [message, setMessage] = useState({ type: '', text: '' })
 
   // 弹框状态
@@ -36,34 +23,6 @@ export function Profile() {
   const [resetPassword, setResetPassword] = useState('')
   const [copied, setCopied] = useState(false)
   const [resetLoading, setResetLoading] = useState(false)
-
-  useEffect(() => {
-    const token = localStorage.getItem('token')
-    if (!token) {
-      setLoading(false)
-      return
-    }
-
-    fetch('/api/user/info', {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => {
-        if (res.status === 401) {
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          navigate('/login')
-          return null
-        }
-        return res.json()
-      })
-      .then((res) => {
-        if (res && res.success) {
-          setUser(res.data)
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [navigate])
 
   const openDialog = () => {
     if (!user) return
@@ -455,4 +414,3 @@ export function Profile() {
     </div>
   )
 }
-

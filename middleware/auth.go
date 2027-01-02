@@ -120,6 +120,10 @@ func parseAndLoadUser(c *gin.Context) (*common.Claims, bool) {
 		return nil, false
 	}
 
+	// 仅在本次请求内复用已校验的用户，避免 /api/user/info 再次查库。
+	user.Password = ""
+	c.Set("authenticated_user", user)
+
 	// 以数据库中的当前角色/用户名为准，使降权即时生效
 	claims.Role = user.Role
 	claims.Username = user.Username

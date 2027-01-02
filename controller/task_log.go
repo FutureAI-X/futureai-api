@@ -215,7 +215,7 @@ func GetUserTaskLogDetail(c *gin.Context) {
 		return
 	}
 
-	task, err := model.GetTaskByID(id)
+	task, err := model.GetUserTaskDetail(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "任务不存在"})
 		return

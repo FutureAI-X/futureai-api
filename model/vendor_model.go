@@ -17,44 +17,34 @@ type VendorModel struct {
 	UpdatedAt     time.Time `json:"updated_at"`
 
 	// 非数据库字段：关联查询时填充
-	VendorName string `json:"vendor_name,omitempty" gorm:"-"`
-	ModelName  string `json:"model_name,omitempty" gorm:"-"`
+	VendorName string `json:"vendor_name,omitempty" gorm:"->;-:migration"`
+	ModelName  string `json:"model_name,omitempty" gorm:"->;-:migration"`
 }
 
 // AdminGetVendorModels 获取全部供应商模型
 func AdminGetVendorModels() ([]VendorModel, error) {
 	var items []VendorModel
-	err := DB.Order("id ASC").Find(&items).Error
-	if err != nil {
-		return nil, err
-	}
-
-	vendorMap, _ := GetVendorMapByID()
-	modelMap, _ := GetModelMapByID()
-
-	for i := range items {
-		if v, ok := vendorMap[items[i].VendorID]; ok {
-			items[i].VendorName = v.Name
-		}
-		if m, ok := modelMap[items[i].ModelID]; ok {
-			items[i].ModelName = m.Name
-		}
-	}
-	return items, nil
+	err := DB.Select("vendor_models.*, vendors.name AS vendor_name, models.name AS model_name").
+		Joins("LEFT JOIN vendors ON vendors.id = vendor_models.vendor_id AND vendors.status = ?", VendorStatusEnabled).
+		Joins("LEFT JOIN models ON models.id = vendor_models.model_id").
+		Order("vendor_models.id ASC").Find(&items).Error
+	return items, err
 }
 
-// GetModelMapByID 获取模型 ID 到对象的映射
-func GetModelMapByID() (map[int]Model, error) {
-	var models []Model
-	err := DB.Find(&models).Error
-	if err != nil {
-		return nil, err
+// VendorModelOption 关联表单只需要展示名称，不读取供应商密钥和模型参数。
+type VendorModelOption struct {
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Owner string `json:"owner,omitempty"`
+}
+
+func VendorModelOptions() ([]VendorModelOption, []VendorModelOption, error) {
+	var vendors, models []VendorModelOption
+	if err := DB.Model(&Vendor{}).Select("id", "name").Where("status = ?", VendorStatusEnabled).Order("id ASC").Find(&vendors).Error; err != nil {
+		return nil, nil, err
 	}
-	m := make(map[int]Model, len(models))
-	for _, v := range models {
-		m[v.ID] = v
-	}
-	return m, nil
+	err := DB.Model(&Model{}).Select("id", "name", "owner").Where("status = ?", 1).Order(modelDisplayOrder).Find(&models).Error
+	return vendors, models, err
 }
 
 // GetVendorModelByID 根据 ID 获取供应商模型
@@ -101,7 +91,7 @@ func GetVendorModelsByModelID(modelID int) ([]VendorModel, error) {
 // 会导致流量继续打向已停用的供应商。
 func GetEnabledVendorModelsByModelID(modelID int) ([]VendorModel, error) {
 	var items []VendorModel
-	err := DB.Model(&VendorModel{}).
+	err := DB.Model(&VendorModel{}).Select("vendor_models.*").
 		Joins("JOIN vendors ON vendors.id = vendor_models.vendor_id").
 		Where("vendor_models.model_id = ? AND vendor_models.status = ? AND vendors.status = ?",
 			modelID, VendorStatusEnabled, VendorStatusEnabled).

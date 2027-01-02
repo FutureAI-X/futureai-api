@@ -312,21 +312,10 @@ func ResetMyPassword(c *gin.Context) {
 
 // GetUserInfo 获取当前登录用户信息
 func GetUserInfo(c *gin.Context) {
-	userID, exists := c.Get("user_id")
-	if !exists {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"success": false,
-			"message": "未登录",
-		})
-		return
-	}
-
-	user, err := model.GetUserByID(userID.(int))
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"success": false,
-			"message": "获取用户信息失败",
-		})
+	value, _ := c.Get("authenticated_user")
+	user, ok := value.(*model.User)
+	if !ok || user == nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"success": false, "message": "未登录"})
 		return
 	}
 

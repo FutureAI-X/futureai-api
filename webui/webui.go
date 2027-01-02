@@ -113,6 +113,12 @@ func (h *handler) serve(c *gin.Context) {
 	}
 
 	if info, err := fs.Stat(h.fs, name); err != nil || info.IsDir() {
+		// 发版后旧分包可能已不存在，避免代理把 HTML 当作成功的脚本响应。
+		if strings.HasPrefix(name, assetsDir) {
+			c.Header("Cache-Control", "no-store")
+			c.Status(http.StatusNotFound)
+			return
+		}
 		// 前端路由回退
 		h.serveIndex(c)
 		return

@@ -61,20 +61,6 @@ func GetVendorMap() (map[string]Vendor, error) {
 	return m, nil
 }
 
-// GetVendorMapByID 获取供应商 ID 到对象的映射
-func GetVendorMapByID() (map[int]Vendor, error) {
-	var vendors []Vendor
-	err := DB.Where("status = ?", 1).Find(&vendors).Error
-	if err != nil {
-		return nil, err
-	}
-	m := make(map[int]Vendor, len(vendors))
-	for _, v := range vendors {
-		m[v.ID] = v
-	}
-	return m, nil
-}
-
 // AdminGetVendors 管理员获取全部供应商（不含已删除）
 func AdminGetVendors() ([]Vendor, error) {
 	var vendors []Vendor

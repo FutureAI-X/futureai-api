@@ -30,8 +30,19 @@ export interface VendorModel {
   model_name: string
 }
 
+export interface VendorModelOption {
+  id: number
+  name: string
+  owner?: string
+}
+
 export function getVendorModels() {
-  return request<{ success: boolean; data: VendorModel[] }>(`${BASE}/vendor-models`)
+  return request<{
+    success: boolean
+    data: VendorModel[]
+    vendors: VendorModelOption[]
+    models: VendorModelOption[]
+  }>(`${BASE}/vendor-models?options=1`)
 }
 
 export function createVendorModel(data: {
