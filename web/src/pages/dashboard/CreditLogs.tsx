@@ -1,3 +1,4 @@
+import { pageRequest } from '../../lib/page-request'
 import { useState, useEffect, useCallback } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
@@ -11,11 +12,6 @@ import {
 } from '../../lib/credit-log'
 
 const BASE = '/api/user'
-
-function authHeaders(): Record<string, string> {
-  const token = localStorage.getItem('token')
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
 
 interface CreditLog {
   id: number
@@ -54,9 +50,7 @@ export function CreditLogs() {
   const loadLogs = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetch(`${BASE}/credit-logs?page=${page}&page_size=${pageSize}`, {
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      })
+      const res = await pageRequest(`${BASE}/credit-logs?page=${page}&page_size=${pageSize}`, localStorage.getItem('token'))
       const data = await res.json()
       if (data.success) {
         setLogs(data.data.items || [])

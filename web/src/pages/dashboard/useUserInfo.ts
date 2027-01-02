@@ -1,3 +1,4 @@
+import { pageRequest } from '../../lib/page-request'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -14,9 +15,7 @@ interface UserInfo {
 
 // 仅合并同一令牌下尚未完成的请求，不缓存余额。
 async function fetchInfo(token: string) {
-  const response = await fetch('/api/user/info', {
-    headers: { Authorization: `Bearer ${token}` },
-  })
+  const response = await pageRequest('/api/user/info', token)
   if (response.status === 401) return { unauthorized: true } as const
   const result: { success: boolean; data?: UserInfo } = await response.json()
   return { unauthorized: false, user: result.success ? result.data : null } as const

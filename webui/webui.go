@@ -14,6 +14,9 @@
 package webui
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"io/fs"
 	"net/http"
 	"strings"
@@ -51,6 +54,7 @@ type handler struct {
 	fs    fs.FS
 	files http.Handler
 	index []byte
+	csp   string
 }
 
 // Register 把前端静态文件挂到 engine 上。
@@ -68,6 +72,7 @@ func Register(engine *gin.Engine, fsys fs.FS, root string) error {
 
 	if data, err := fs.ReadFile(sub, indexFile); err == nil {
 		h.index = data
+		h.csp = indexPolicy(data)
 	} else {
 		common.SysErrorf("[webui] 读取 %s/%s 失败，前端页面将不可用（API 不受影响）: %v", root, indexFile, err)
 	}
@@ -105,7 +110,7 @@ func (h *handler) serve(c *gin.Context) {
 		return
 	}
 
-	if !safeStaticPath(name) {
+	if !safeStaticPath(name) || strings.HasSuffix(name, ".br") || strings.HasSuffix(name, ".gz") {
 		// 隐藏文件与路径穿越一律拒绝，且绝不能回退到 index.html 返回 200
 		// ——那会让扫描器以为该路径存在。
 		c.Status(http.StatusNotFound)
@@ -125,6 +130,9 @@ func (h *handler) serve(c *gin.Context) {
 	}
 
 	c.Writer.Header().Set("Cache-Control", cachePolicyFor(name))
+	if strings.HasPrefix(name, assetsDir) && (strings.HasSuffix(name, ".js") || strings.HasSuffix(name, ".css")) && h.serveCompressed(c, name) {
+		return
+	}
 	h.files.ServeHTTP(c.Writer, c.Request)
 }
 
@@ -138,7 +146,10 @@ func (h *handler) serveIndex(c *gin.Context) {
 	header := c.Writer.Header()
 	header.Set("Content-Type", contentTypeHTML)
 	header.Set("Cache-Control", cacheIndex)
-	header.Set("Content-Security-Policy", contentSecurityPolicy)
+	header.Set("Content-Security-Policy", h.csp)
+	if h.serveCompressed(c, indexFile) {
+		return
+	}
 
 	c.Writer.WriteHeader(http.StatusOK)
 	if c.Request.Method == http.MethodHead {
@@ -173,4 +184,18 @@ func cachePolicyFor(name string) string {
 		return cacheImmutable
 	}
 	return cachePlainFiles
+}
+
+// 只允许构建产物中指定的启动脚本，避免放宽为 unsafe-inline。
+func indexPolicy(html []byte) string {
+	_, tail, ok := bytes.Cut(html, []byte(`<script id="boot">`))
+	if !ok {
+		return contentSecurityPolicy
+	}
+	script, _, ok := bytes.Cut(tail, []byte("</script>"))
+	if !ok {
+		return contentSecurityPolicy
+	}
+	hash := sha256.Sum256(bytes.ReplaceAll(script, []byte("\r\n"), []byte("\n")))
+	return strings.Replace(contentSecurityPolicy, "script-src 'self'", "script-src 'self' 'sha256-"+base64.StdEncoding.EncodeToString(hash[:])+"'", 1)
 }

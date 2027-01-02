@@ -1,3 +1,4 @@
+import { pageRequest } from '../lib/page-request'
 const BASE = '/api/user'
 
 function authHeaders(): Record<string, string> {
@@ -46,7 +47,8 @@ export interface CreatedApiKey {
 
 export function getTokens() {
   // 只返回前后缀，无需 data_key
-  return request<{ success: boolean; data: ApiKey[] }>(`${BASE}/tokens`)
+  return pageRequest(`${BASE}/tokens`, localStorage.getItem('token'))
+    .then(res => res.json() as Promise<{ success: boolean; data: ApiKey[] }>)
 }
 
 export function createToken(name: string, dataKey: string) {

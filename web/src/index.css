@@ -1,4 +1,23 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
+@import './theme.css';
+@source './App.tsx';
+@source './pages/Home.tsx';
+@source './components/SiteHeader.tsx';
+@source './components/HomeAccountMenu.tsx';
+
+html, body { margin: 0; padding: 0; background: #f4f1e8; }
+body { min-height: 100vh; }
+.futureai-landing .sw-page { min-height: 100svh; }
+@layer base {
+  .futureai-landing button, .futureai-landing input { font: inherit; }
+  .futureai-landing button { color: inherit; }
+}
+/* Shared page backdrop copied from the homepage hero: same grid + lime/blue glow on every page. */
+.futureai-landing .site-backdrop{position:absolute;z-index:-1;left:0;right:0;top:56px;height:569px;isolation:isolate;pointer-events:none}
+.futureai-landing .site-backdrop-grid{position:absolute;inset:0;z-index:-3;background-image:linear-gradient(rgba(17,19,15,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(17,19,15,.055) 1px,transparent 1px);background-size:72px 72px;-webkit-mask-image:radial-gradient(ellipse 76% 82% at 58% 42%,#000 10%,transparent 76%);mask-image:radial-gradient(ellipse 76% 82% at 58% 42%,#000 10%,transparent 76%)}
+.futureai-landing .site-backdrop-lime{position:absolute;z-index:-2;width:760px;height:760px;right:-170px;top:-250px;background:radial-gradient(circle,rgba(201,239,98,.58) 0,rgba(201,239,98,0) 68%);filter:blur(8px)}
+.futureai-landing .site-backdrop-blue{position:absolute;z-index:-2;width:420px;height:420px;left:-180px;top:280px;background:radial-gradient(circle,rgba(160,192,255,.27) 0,rgba(160,192,255,0) 70%)}
+@media (max-width:760px){.futureai-landing .site-backdrop{top:64px;height:666px}}
 
 /* ── CSS Variables (matching New API theme) ── */
 /* 全站纸感主题 —— 与首页同一套 token */
@@ -80,48 +99,6 @@
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: 'Public Sans', 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif;
-  --font-serif: 'Lora', 'Noto Serif CJK SC', 'Source Han Serif CN', serif;
-  --font-mono: 'IBM Plex Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 /* ── Base styles ── */

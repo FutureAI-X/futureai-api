@@ -3,23 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowUpRight, AudioLines, Image as ImageIcon, Video } from 'lucide-react'
 import { HomeAccountMenu } from './HomeAccountMenu'
+import { useSiteUser } from '../lib/useSiteUser'
 import './SiteHeader.css'
-
-export type SiteUser = { username: string; display_name?: string; role?: string }
-
-export function readStoredUser(): SiteUser | null {
-  const token = localStorage.getItem('token')
-  const raw = localStorage.getItem('user')
-  if (!token || !raw) return null
-  try {
-    return JSON.parse(raw) as SiteUser
-  } catch {
-    localStorage.removeItem('token')
-    localStorage.removeItem('data_key')
-    localStorage.removeItem('user')
-    return null
-  }
-}
 
 const NAV_ITEMS = [
   { label: '主页', href: '/' },
@@ -46,7 +31,7 @@ export function SiteHeader() {
   const [clientsOpen, setClientsOpen] = useState(false)
   const [mobileClientsOpen, setMobileClientsOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [user] = useState<SiteUser | null>(readStoredUser)
+  const user = useSiteUser()
   const headerRef = useRef<HTMLElement>(null)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const clientsRef = useRef<HTMLDivElement>(null)

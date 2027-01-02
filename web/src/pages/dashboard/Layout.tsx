@@ -1,5 +1,6 @@
+import '../../sitewide.css'
 import { Suspense, useState, useEffect, useMemo, useRef } from 'react'
-import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom'
+import { Link, useLocation, Outlet } from 'react-router-dom'
 import { User, Coins, PanelLeft, Users, Radio, Key, Box, Link2, Globe, FileText, History, Package, Rocket } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { SiteHeader } from '../../components/SiteHeader'
@@ -9,7 +10,6 @@ import { MobileSectionNav } from '../../components/MobileSectionNav'
 
 export function DashboardLayout() {
   const location = useLocation()
-  const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const outletRef = useRef<HTMLDivElement>(null)
 
@@ -74,12 +74,6 @@ export function DashboardLayout() {
   const allItems = numberedNav.flatMap((group) => group.items)
   const currentItem = allItems.find((item) => item.href === location.pathname)
 
-  useEffect(() => {
-    if (!localStorage.getItem('token')) {
-      navigate('/login', { replace: true })
-    }
-  }, [navigate])
-
   // 移动端表格卡片用 data-label 显示列名；数据异步渲染后自动补齐。
   useEffect(() => {
     const root = outletRef.current
@@ -90,14 +84,24 @@ export function DashboardLayout() {
         table.querySelectorAll<HTMLTableCellElement>('tbody td').forEach((cell) => {
           if (cell.colSpan > 1) return
           const label = headers[cell.cellIndex]
-          if (label) cell.dataset.label = label
+          if (label && cell.dataset.label !== label) cell.dataset.label = label
         })
       })
     }
-    labelTables()
+    const mobile = window.matchMedia('(max-width: 760px)')
     const observer = new MutationObserver(labelTables)
-    observer.observe(root, { childList: true, subtree: true })
-    return () => observer.disconnect()
+    const sync = () => {
+      observer.disconnect()
+      if (!mobile.matches) return
+      labelTables()
+      observer.observe(root, { childList: true, subtree: true })
+    }
+    sync()
+    mobile.addEventListener('change', sync)
+    return () => {
+      mobile.removeEventListener('change', sync)
+      observer.disconnect()
+    }
   }, [])
 
   return (

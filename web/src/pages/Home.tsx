@@ -1,9 +1,10 @@
 import lake from '../assets/sample-lake2.webp'
 import night from '../assets/sample-night.webp'
 import brand from '../assets/brand.webp'
-import { useState, type AnchorHTMLAttributes } from 'react'
+import { type AnchorHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
-import { SiteHeader, readStoredUser, type SiteUser } from '../components/SiteHeader'
+import { SiteHeader } from '../components/SiteHeader'
+import { useSiteUser } from '../lib/useSiteUser'
 import { SiteBackdrop } from '../components/SiteBackdrop'
 import './Home.css'
 
@@ -14,7 +15,7 @@ function A({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { href:
 }
 
 export function Home() {
-  const [user] = useState<SiteUser | null>(readStoredUser)
+  const user = useSiteUser()
   const loginHref = user ? '/dashboard/profile' : '/login'
 
   return (

@@ -1,3 +1,4 @@
+import { pageRequest } from '../lib/page-request'
 const BASE = '/api/user'
 
 function authHeaders(): Record<string, string> {
@@ -52,9 +53,8 @@ export function getTaskLogs(params: {
   if (params.page_size) searchParams.set('page_size', params.page_size.toString())
   if (params.status) searchParams.set('status', params.status)
 
-  return request<{ success: boolean; data: TaskLogListResponse }>(
-    `${BASE}/task-logs?${searchParams.toString()}`
-  )
+  return pageRequest(`${BASE}/task-logs?${searchParams}`, localStorage.getItem('token'))
+    .then(res => res.json() as Promise<{ success: boolean; data: TaskLogListResponse }>)
 }
 
 export function getTaskLogDetail(id: number) {

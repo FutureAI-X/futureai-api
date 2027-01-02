@@ -1,5 +1,7 @@
+import { pageRequest } from '../lib/page-request'
+import '../sitewide.css'
 import brand from '../assets/brand.webp'
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { memo, useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, LayoutGrid, List, ChevronRight, SlidersHorizontal, X } from 'lucide-react'
 import { cn } from '../lib/utils'
@@ -12,11 +14,10 @@ import type { PricingModel, PricingData } from '../types/pricing'
 import { formatCredits } from '../lib/credits'
 import {
   FILTER_ALL,
-  matchesModelFilters,
+  filterModels,
   parseTags,
   tagKey,
   type FilterOption,
-  type ModelFilterState,
 } from '../lib/model-filters'
 import { normalizeOwner, OWNER_UNKNOWN_LABEL } from '../lib/owner'
 import { ownerLogoUrl } from '../lib/owner-logo'
@@ -31,7 +32,7 @@ function typeTone(type?: string) {
   return 'image'
 }
 
-function ModelCard({ model, onOpen }: { model: PricingModel; onOpen: (model: PricingModel) => void }) {
+const ModelCard = memo(function ModelCard({ model, onOpen }: { model: PricingModel; onOpen: (model: PricingModel) => void }) {
   const creditRule = model.credit_rule
   const videoRule = model.video_credit_rule
   const audioRule = model.audio_credit_rule
@@ -79,7 +80,7 @@ function ModelCard({ model, onOpen }: { model: PricingModel; onOpen: (model: Pri
     <article className='model-card' onClick={handleOpen}>
       <div className='mc-top'>
         <span className='mc-owner'>
-          {logoUrl ? <img src={logoUrl} alt='' /> : <span className='mc-owner-fallback'>{ownerInitial}</span>}
+          {logoUrl ? <img loading="lazy" src={logoUrl} alt='' /> : <span className='mc-owner-fallback'>{ownerInitial}</span>}
           {ownerLabel}
         </span>
         {typeLabel ? <span className={`mc-type ${typeTone(model.type)}`}>{typeLabel}</span> : null}
@@ -103,10 +104,15 @@ function ModelCard({ model, onOpen }: { model: PricingModel; onOpen: (model: Pri
       </div>
     </article>
   )
-}
+})
+
+// 仅在同一标签页短暂复用公开列表，每次进入仍重新核对价格。
+let recent: { data: PricingData; time: number } | undefined
 
 export function Pricing() {
-  const [data, setData] = useState<PricingData | null>(null)
+  const [data, setData] = useState<PricingData | null>(() =>
+    recent && Date.now() - recent.time < 30_000 ? recent.data : null
+  )
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
@@ -122,44 +128,29 @@ export function Pricing() {
 
   // 获取定价数据
   useEffect(() => {
-    fetch('/api/pricing')
+    let active = true
+    pageRequest('/api/pricing')
       .then((res) => res.json())
       .then((res) => {
+        if (!active) return
         if (res.success) {
+          recent = { data: res.data, time: Date.now() }
+          setDetail(old => old ? res.data.models.find((model: PricingModel) => model.id === old.id) ?? null : null)
           setData(res.data)
         } else {
           setError(res.message || '获取数据失败')
         }
       })
-      .catch(() => setError('网络错误'))
-      .finally(() => setLoading(false))
+      .catch(() => { if (active) setError('网络错误') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [])
 
   const sourceModels = useMemo(() => data?.models || [], [data?.models])
 
-  // 动态计数：计算某一组筛选条件下的模型数。
-  // 调用方通过 overrides 覆盖要统计的维度，实现「忽略本区自身选择」。
-  const matchesWith = useCallback((overrides: Partial<ModelFilterState>) => {
-    const filters: ModelFilterState = {
-      search,
-      type: typeFilter,
-      tag: tagFilter,
-      owners: ownerFilters,
-      ...overrides,
-    }
-    return sourceModels.filter((model) => matchesModelFilters(model, filters))
-  }, [sourceModels, search, typeFilter, tagFilter, ownerFilters])
-
-  // 过滤模型
-  const filteredModels = useMemo(() => {
-    const filters: ModelFilterState = {
-      search,
-      type: typeFilter,
-      tag: tagFilter,
-      owners: ownerFilters,
-    }
-    return sourceModels.filter((model) => matchesModelFilters(model, filters))
-  }, [sourceModels, search, typeFilter, tagFilter, ownerFilters])
+  const { filteredModels, owners, types, tags: tagCounts } = useMemo(() =>
+    filterModels(sourceModels, { search, type: typeFilter, tag: tagFilter, owners: ownerFilters }),
+  [sourceModels, search, typeFilter, tagFilter, ownerFilters])
 
   // 开发者分组：key 归一化，label 取出现次数最多的原始写法
   const ownerFacets = useMemo(() => {
@@ -198,41 +189,41 @@ export function Pricing() {
 
   // 各筛选项的数量都按「其它已选条件」动态统计，避免多选时出现 0 结果。
   const ownerOptions: FilterOption[] = useMemo(() => [
-    { value: FILTER_ALL, label: '全部开发者', count: matchesWith({ owners: [] }).length },
+    { value: FILTER_ALL, label: '全部开发者', count: owners.get(FILTER_ALL) ?? 0 },
     ...ownerFacets.map((facet) => ({
       value: facet.key,
       label: facet.label,
-      count: matchesWith({ owners: [facet.key] }).length,
+      count: owners.get(facet.key) ?? 0,
     })),
-  ], [ownerFacets, matchesWith])
+  ], [ownerFacets, owners])
 
   const typeOptions: FilterOption[] = useMemo(() => {
     const presentTypes = Array.from(
       new Set(sourceModels.map((m) => m.type).filter((t): t is string => !!t))
     ).sort()
     return [
-      { value: FILTER_ALL, label: '全部类型', count: matchesWith({ type: FILTER_ALL }).length },
+      { value: FILTER_ALL, label: '全部类型', count: types.get(FILTER_ALL) ?? 0 },
       ...presentTypes.map((type) => ({
         value: type,
         label: modelTypeLabel(type),
-        count: matchesWith({ type }).length,
+        count: types.get(type) ?? 0,
       })),
     ]
-  }, [sourceModels, matchesWith])
+  }, [sourceModels, types])
 
   const tagOptions: FilterOption[] = useMemo(() => {
     const tags = Array.from(
       new Set(sourceModels.flatMap((m) => parseTags(m.tags).map(tagKey)))
     ).sort()
     return [
-      { value: FILTER_ALL, label: '全部标签', count: matchesWith({ tag: FILTER_ALL }).length },
+      { value: FILTER_ALL, label: '全部标签', count: tagCounts.get(FILTER_ALL) ?? 0 },
       ...tags.map((tag) => ({
         value: tag,
         label: tag,
-        count: matchesWith({ tag }).length,
+        count: tagCounts.get(tag) ?? 0,
       })),
     ]
-  }, [sourceModels, matchesWith])
+  }, [sourceModels, tagCounts])
 
   const toggleOwner = useCallback((key: string) => {
     setOwnerFilters((prev) => (
@@ -286,7 +277,7 @@ export function Pricing() {
   }, [])
 
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className='futureai-landing'><div className='page'>
         <SiteHeader />
@@ -308,7 +299,7 @@ export function Pricing() {
 
   const totalCount = sourceModels.length
   const ownerCount = ownerFacets.length
-  const typeCount = new Set(sourceModels.map((model) => model.type).filter(Boolean)).size
+  const typeCount = typeOptions.length - 1
 
   return (
     <div className='futureai-landing'>
@@ -345,7 +336,7 @@ export function Pricing() {
                   <button type='button' className='catalog-search-clear' onClick={() => setSearch('')}>清除</button>
                 ) : <kbd>⌘ K</kbd>}
               </div>
-              <span className='catalog-queryhint'><b>{filteredModels.length}</b> 个模型 · 价格实时同步</span>
+              <span className='catalog-queryhint'><b>{filteredModels.length}</b> 个模型 · {loading ? '正在更新价格…' : '价格实时同步'}</span>
             </div>
             <div className='catalog-types' aria-label='按类型快速筛选'>
               {typeOptions.map((option) => {

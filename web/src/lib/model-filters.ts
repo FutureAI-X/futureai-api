@@ -30,13 +30,6 @@ export interface ModelFilterState {
   owners: string[]
 }
 
-export interface ModelFilterIgnore {
-  search?: boolean
-  type?: boolean
-  tag?: boolean
-  owners?: boolean
-}
-
 function matchesSearch(model: PricingModel, raw: string): boolean {
   const query = raw.trim().toLowerCase()
   if (!query) return true
@@ -48,31 +41,34 @@ function matchesSearch(model: PricingModel, raw: string): boolean {
   )
 }
 
-/**
- * 判断模型是否命中筛选条件。
- *
- * ignore 用于动态计数：计算某一区的选项数量时忽略该区自身的选择，
- * 只应用其它区的条件，避免出现「显示有 N 个、实际筛出来 0 个」。
- */
-export function matchesModelFilters(
-  model: PricingModel,
-  filters: ModelFilterState,
-  ignore: ModelFilterIgnore = {},
-): boolean {
-  if (!ignore.search && !matchesSearch(model, filters.search)) return false
-
-  if (!ignore.type && filters.type !== FILTER_ALL && model.type !== filters.type) {
-    return false
+// 每个维度只受其它维度限制。单次遍历同时得到筛选结果和所有选项的数量。
+export function filterModels(models: PricingModel[], filters: ModelFilterState) {
+  const filteredModels: PricingModel[] = []
+  const owners = new Map<string, number>()
+  const types = new Map<string, number>()
+  const tags = new Map<string, number>()
+  const selectedOwners = new Set(filters.owners)
+  const add = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
+  for (const model of models) {
+    if (!matchesSearch(model, filters.search)) continue
+    const owner = normalizeOwner(model.owner)
+    const keys = new Set(parseTags(model.tags).map(tagKey))
+    const ownerOK = !selectedOwners.size || selectedOwners.has(owner)
+    const typeOK = filters.type === FILTER_ALL || model.type === filters.type
+    const tagOK = filters.tag === FILTER_ALL || keys.has(filters.tag)
+    if (ownerOK && typeOK && tagOK) filteredModels.push(model)
+    if (typeOK && tagOK) {
+      add(owners, FILTER_ALL)
+      add(owners, owner)
+    }
+    if (ownerOK && tagOK) {
+      add(types, FILTER_ALL)
+      if (model.type && model.type !== FILTER_ALL) add(types, model.type)
+    }
+    if (ownerOK && typeOK) {
+      add(tags, FILTER_ALL)
+      for (const key of keys) if (key !== FILTER_ALL) add(tags, key)
+    }
   }
-
-  if (!ignore.tag && filters.tag !== FILTER_ALL) {
-    const wanted = filters.tag.toLowerCase()
-    if (!parseTags(model.tags).some((tag) => tagKey(tag) === wanted)) return false
-  }
-
-  if (!ignore.owners && filters.owners.length > 0) {
-    if (!filters.owners.includes(normalizeOwner(model.owner))) return false
-  }
-
-  return true
+  return { filteredModels, owners, types, tags }
 }

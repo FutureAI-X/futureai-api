@@ -4,6 +4,20 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [tailwindcss(), react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // 合并跨页面共用的小模块，避免一次切换发出十几个图标请求。
+          groups: [
+            { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/ },
+            { name: 'icons', test: /[\\/]lucide-react[\\/]/, priority: 10, includeDependenciesRecursively: false },
+            { name: 'shared', test: /[\\/](SidebarNote|MobileSectionNav|CopyButton|credits|crypto|model-type|page-request|utils)\./, minShareCount: 2 },
+          ],
+        },
+      },
+    },
+  },
   server: {
     // Windows 上 localhost 会优先解析到 ::1；部分环境禁止监听 IPv6 回环，
     // 会直接报 EACCES。固定到 IPv4 回环，避免依赖系统的 IPv6 配置。
